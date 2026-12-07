@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>EduRABSA | Taller de estudio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230f6b60'/%3E%3Ctext x='11' y='28' fill='white' font-size='24' font-weight='700' font-family='sans-serif'%3EE%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/study.css">
+  <link rel="stylesheet" href="/static/css/lab.css">
+  <link rel="stylesheet" href="/static/css/visuals.css">
+  <script type="module" src="/static/js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#guia" class="brand">
+      <b>E</b>
+      <span>EduRABSA<small>Taller de estudio, Grupo 8</small></span>
+    </a>
+    <nav aria-label="Secciones principales">
+      <a href="#guia" data-view="guia">Guía por etapas</a>
+      <a href="#ngramas" data-view="ngramas">Tokenización y N-gramas</a>
+      <a href="#parametros" data-view="parametros">Hiperparámetros</a>
+      <a href="#laboratorio" data-view="laboratorio">Laboratorio real</a>
+      <a href="#preguntas" data-view="preguntas">Preguntas de defensa</a>
+    </nav>
+    <button class="button secondary" id="sources-button" type="button">Archivos del proyecto</button>
+  </header>
+
+  <aside id="sidebar" class="sidebar" aria-label="Etapas del estudio">
+    <p class="sidebar-title">Recorrido en 9 fases</p>
+    <nav id="stage-nav"></nav>
+    <section class="sidebar-foot">
+      <strong>Código y métricas reales</strong>
+      <p>Dos cuadernos separados (ML y DL), etiquetas 0, 1, 2 sin -1 y MLP regularizado en época 29.</p>
+      <a href="http://127.0.0.1:5001" target="_blank" rel="noopener">Abrir dashboard de predicción</a>
+    </section>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <section class="initial-loading">
+      <h1>Preparando el taller de estudio</h1>
+      <p>Cargando los dos scripts separados, el dataset EduRABSA_SA y los modelos guardados…</p>
+    </section>
+  </main>
+
+  <footer id="step-footer" class="step-footer" hidden>
+    <button id="previous-step" class="button secondary" type="button">Anterior</button>
+    <section>
+      <span id="footer-location"></span>
+      <strong id="footer-next"></strong>
+    </section>
+    <button id="next-step" class="button primary" type="button">Siguiente</button>
+  </footer>
+
+  <dialog id="sources-dialog" class="sources-dialog">
+    <header>
+      <h2>Archivos del proyecto (versión corregida)</h2>
+      <button id="close-sources" class="button secondary" type="button">Cerrar</button>
+    </header>
+    <p>Todas las explicaciones y líneas señaladas corresponden a los dos códigos separados y al dashboard actualizado.</p>
+    <nav>
+      <a href="/files/report">Informe Word (Practicas-FC-Grupo-8.docx)</a>
+      <a href="/files/excel">Dataset en Excel (EduRABSA_SA_Dataset.xlsx)</a>
+      <a href="/files/article" target="_blank">Caso de estudio EduRABSA (PDF)</a>
+      <a href="/files/nb_rl">Notebook 1 Colab: Regresión Logística (ML)</a>
+      <a href="/files/nb_mlp">Notebook 2 Colab: MLP (DL)</a>
+      <a href="/files/py_rl">Script local RL</a>
+      <a href="/files/py_mlp">Script local MLP</a>
+      <a href="/files/dashboard">Código del dashboard</a>
+      <a href="/files/demo">CSV demo sin etiqueta</a>
+    </nav>
+    <section id="source-code-reader"></section>
+  </dialog>
+</body>
+</html>

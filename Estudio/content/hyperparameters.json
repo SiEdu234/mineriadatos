@@ -1,0 +1,409 @@
+{
+  "groups": [
+    {
+      "id": "tfidf",
+      "title": "TF-IDF (compartido)",
+      "description": "Vectorización aplicada igual en Regresión Logística y MLP."
+    },
+    {
+      "id": "rl",
+      "title": "Regresión Logística (ML)",
+      "description": "Parámetros del Notebook 01 ajustado con fit."
+    },
+    {
+      "id": "mlp",
+      "title": "Perceptrón Multicapa (DL)",
+      "description": "Parámetros regularizados del Notebook 02."
+    },
+    {
+      "id": "mlp_manual",
+      "title": "Control por épocas del MLP",
+      "description": "Validación interna 85/15 y parada temprana sin tocar test."
+    },
+    {
+      "id": "global",
+      "title": "Reproducibilidad",
+      "description": "Semilla compartida en ambos cuadernos."
+    }
+  ],
+  "parameters": [
+    {
+      "key": "max_features",
+      "label": "Tamaño máximo del vocabulario",
+      "model": "tfidf",
+      "group": "tfidf",
+      "default": 5000,
+      "type": "integer",
+      "meaning": "Limita cuántas columnas de unigramas y bigramas conserva TF-IDF tras aplicar min_df y max_df. Se usa igual en ambos modelos.",
+      "up": "Amplía el vocabulario y puede conservar expresiones poco frecuentes, pero eleva memoria, tiempo y riesgo de sobreajuste en el MLP.",
+      "down": "Reduce columnas y acelera el entrenamiento, pero puede descartar expresiones útiles para distinguir clases.",
+      "where": {
+        "code_file": "rl",
+        "start": 71,
+        "end": 77
+      },
+      "say": "max_features fija el vocabulario global en 5 000 unigramas y bigramas compartidos por todas las reseñas.",
+      "editable": true,
+      "min": 100,
+      "max": 10000,
+      "step": 100
+    },
+    {
+      "key": "ngram_range",
+      "label": "Longitud de los n-gramas",
+      "model": "tfidf",
+      "group": "tfidf",
+      "default": [
+        1,
+        2
+      ],
+      "type": "select",
+      "meaning": "Incluye palabras individuales (unigramas) y pares consecutivos (bigramas). Permite representar negaciones como 'not good' o 'no help'.",
+      "up": "Agregar trigramas (1, 3) multiplica los candidatos y la dispersión de la matriz.",
+      "down": "Usar solo (1, 1) simplifica el vocabulario, pero separa combinaciones de negación.",
+      "where": {
+        "code_file": "rl",
+        "start": 71,
+        "end": 77
+      },
+      "say": "Combinamos unigramas y bigramas (1, 2) en ambos algoritmos para capturar negaciones compuestas.",
+      "editable": true,
+      "options": [
+        [
+          1,
+          1
+        ],
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          3
+        ]
+      ]
+    },
+    {
+      "key": "min_df",
+      "label": "Mínimo de reseñas por término",
+      "model": "tfidf",
+      "group": "tfidf",
+      "default": 2,
+      "type": "integer",
+      "meaning": "Un término debe aparecer en al menos dos reseñas de entrenamiento para entrar al vocabulario.",
+      "up": "Filtra más palabras poco comunes y reduce ruido léxico, aunque puede quitar términos específicos de clases minoritarias.",
+      "down": "Con min_df=1 entran términos únicos de una sola reseña, aumentando el riesgo de memorización.",
+      "where": {
+        "code_file": "rl",
+        "start": 71,
+        "end": 77
+      },
+      "say": "min_df=2 exige presencia en al menos dos documentos de entrenamiento, reduciendo ruido.",
+      "editable": true,
+      "min": 1,
+      "max": 30,
+      "step": 1
+    },
+    {
+      "key": "max_df",
+      "label": "Máxima proporción de reseñas por término",
+      "model": "tfidf",
+      "group": "tfidf",
+      "default": 0.95,
+      "type": "number",
+      "meaning": "Excluye términos presentes en más del 95 % de las reseñas de entrenamiento.",
+      "up": "Acercarlo a 1,0 deja pasar términos presentes en casi todo el corpus.",
+      "down": "Bajarlo filtra más palabras frecuentes y podría eliminar términos útiles.",
+      "where": {
+        "code_file": "rl",
+        "start": 71,
+        "end": 77
+      },
+      "say": "max_df=0,95 retira expresiones presentes en más del 95 % del entrenamiento.",
+      "editable": true,
+      "min": 0.5,
+      "max": 1.0,
+      "step": 0.05
+    },
+    {
+      "key": "sublinear_tf",
+      "label": "Frecuencia logarítmica",
+      "model": "tfidf",
+      "group": "tfidf",
+      "default": true,
+      "type": "boolean",
+      "meaning": "Aplica 1 + log(tf) para amortiguar repeticiones exageradas de una misma palabra dentro de una reseña.",
+      "up": "Activado evita que repetir muchas veces una palabra domine el vector de la reseña.",
+      "down": "Desactivado utiliza el conteo bruto de frecuencia antes de aplicar IDF.",
+      "where": {
+        "code_file": "rl",
+        "start": 71,
+        "end": 77
+      },
+      "say": "sublinear_tf=True suaviza las repeticiones mediante escala logarítmica.",
+      "editable": true,
+      "options": [
+        true,
+        false
+      ]
+    },
+    {
+      "key": "C",
+      "label": "Regularización inversa (RL)",
+      "model": "rl",
+      "group": "rl",
+      "default": 1.0,
+      "type": "number",
+      "meaning": "Controla de forma inversa la regularización L2 en Regresión Logística.",
+      "up": "Un C mayor reduce la regularización y permite coeficientes más grandes.",
+      "down": "Un C menor refuerza la regularización y restringe el tamaño de los coeficientes.",
+      "where": {
+        "code_file": "rl",
+        "start": 87,
+        "end": 94
+      },
+      "say": "En Regresión Logística, C=1,0 equilibra el ajuste; bajarlo aumenta la regularización, al revés que alpha en MLP.",
+      "editable": true,
+      "min": 0.01,
+      "max": 20,
+      "step": 0.1
+    },
+    {
+      "key": "class_weight",
+      "label": "Peso de las clases (RL)",
+      "model": "rl",
+      "group": "rl",
+      "default": "balanced",
+      "type": "select",
+      "meaning": "Asigna pesos inversamente proporcionales a la frecuencia de cada clase durante fit.",
+      "up": "balanced mejora la recuperación de negative (0) y neutral (1) y reduce errores graves negativo hacia positivo.",
+      "down": "None trata todas las observaciones igual, favoreciendo a la clase mayoritaria positive (2).",
+      "where": {
+        "code_file": "rl",
+        "start": 87,
+        "end": 94
+      },
+      "say": "balanced no crea datos sintéticos; compensa el desbalance de clases dentro de la función de pérdida.",
+      "editable": true,
+      "options": [
+        "balanced",
+        null
+      ]
+    },
+    {
+      "key": "max_iter",
+      "label": "Máximo de iteraciones (RL)",
+      "model": "rl",
+      "group": "rl",
+      "default": 1000,
+      "type": "integer",
+      "meaning": "Límite de iteraciones para que el optimizador lbfgs converja.",
+      "up": "Da más margen de convergencia si apareciera ConvergenceWarning.",
+      "down": "Un límite demasiado bajo puede detener el ajuste antes de converger.",
+      "where": {
+        "code_file": "rl",
+        "start": 87,
+        "end": 94
+      },
+      "say": "max_iter=1000 es el tope de lbfgs y no equivale a las épocas del MLP.",
+      "editable": true,
+      "min": 10,
+      "max": 2000,
+      "step": 10
+    },
+    {
+      "key": "hidden_layer_sizes",
+      "label": "Capas ocultas y neuronas (MLP)",
+      "model": "mlp",
+      "group": "mlp",
+      "default": [
+        32,
+        16
+      ],
+      "type": "select",
+      "meaning": "Define dos capas ocultas de 32 y 16 neuronas. Se redujo desde (64, 32) para frenar el sobreajuste sobre 3 398 filas.",
+      "up": "Más neuronas aumentan la capacidad y el número de pesos, elevando el riesgo de sobreajuste con 5 000 entradas.",
+      "down": "Menos neuronas simplifican la red y reducen sobreajuste, aunque con muy pocas puede subajustar.",
+      "where": {
+        "code_file": "mlp",
+        "start": 92,
+        "end": 102
+      },
+      "say": "Elegimos dos capas ocultas de 32 y 16 neuronas para controlar la capacidad de la red y evitar que memorice el entrenamiento.",
+      "editable": true,
+      "options": [
+        [
+          32
+        ],
+        [
+          32,
+          16
+        ],
+        [
+          64,
+          32
+        ],
+        [
+          128,
+          64
+        ]
+      ]
+    },
+    {
+      "key": "alpha",
+      "label": "Regularización L2 (MLP)",
+      "model": "mlp",
+      "group": "mlp",
+      "default": 0.4,
+      "type": "number",
+      "meaning": "Penaliza pesos grandes en la red neuronal. Subirlo de 0,01 a 0,4 eliminó el rebote de pérdida en validación.",
+      "up": "Aumenta la penalización L2; si se excede (por ejemplo >= 1,5), la red puede subajustar hacia la clase mayoritaria.",
+      "down": "Bajarlo demasiado (como 0,01) provoca sobreajuste rápido en pocas épocas.",
+      "where": {
+        "code_file": "mlp",
+        "start": 92,
+        "end": 102
+      },
+      "say": "alpha=0,4 fue el ajuste clave que estabilizó la pérdida de validación hasta 0,6324 sin rebote.",
+      "editable": true,
+      "min": 0,
+      "max": 2.0,
+      "step": 0.05
+    },
+    {
+      "key": "learning_rate_init",
+      "label": "Tasa de aprendizaje inicial (MLP)",
+      "model": "mlp",
+      "group": "mlp",
+      "default": 0.0005,
+      "type": "number",
+      "meaning": "Escala inicial de actualización de pesos para el optimizador Adam.",
+      "up": "Valores altos aceleran el descenso inicial pero favorecen oscilaciones y sobreajuste temprano.",
+      "down": "0,0005 permite un aprendizaje gradual y estable a lo largo de las 30 épocas.",
+      "where": {
+        "code_file": "mlp",
+        "start": 92,
+        "end": 102
+      },
+      "say": "Con learning_rate_init=0,0005 la red desciende de manera progresiva y converge sin saltos bruscos.",
+      "editable": true,
+      "min": 1e-05,
+      "max": 0.05,
+      "step": 0.0001
+    },
+    {
+      "key": "batch_size",
+      "label": "Tamaño de lote (MLP)",
+      "model": "mlp",
+      "group": "mlp",
+      "default": 64,
+      "type": "integer",
+      "meaning": "Cantidad de reseñas procesadas antes de cada actualización de pesos (~54 lotes por época sobre 3 398 filas).",
+      "up": "Lotes mayores estabilizan el gradiente pero hacen menos actualizaciones por época.",
+      "down": "Lotes más pequeños generan actualizaciones más frecuentes y ruidosas.",
+      "where": {
+        "code_file": "mlp",
+        "start": 92,
+        "end": 102
+      },
+      "say": "batch_size=64 agrupa 64 reseñas por paso de actualización dentro de cada época.",
+      "editable": true,
+      "min": 8,
+      "max": 512,
+      "step": 8
+    },
+    {
+      "key": "MLP_MAX_EPOCAS",
+      "label": "Máximo de épocas (MLP)",
+      "model": "mlp_manual",
+      "group": "mlp_manual",
+      "default": 30,
+      "type": "integer",
+      "meaning": "Límite de pasadas completas sobre las 3 398 reseñas de ajuste interno mediante partial_fit.",
+      "up": "Permite continuar entrenando si la pérdida de validación sigue mejorando.",
+      "down": "Limitarlo demasiado pronto impide que la red alcance su punto óptimo de validación.",
+      "where": {
+        "code_file": "mlp",
+        "start": 103,
+        "end": 125
+      },
+      "say": "En la corrida oficial se ejecutaron 30 épocas y la mejor pérdida de validación ocurrió en la época 29.",
+      "editable": true,
+      "min": 1,
+      "max": 60,
+      "step": 1
+    },
+    {
+      "key": "MLP_VAL_SIZE",
+      "label": "Fracción de validación interna",
+      "model": "mlp_manual",
+      "group": "mlp_manual",
+      "default": 0.15,
+      "type": "number",
+      "meaning": "Reserva el 15 % del entrenamiento oficial (600 reseñas) de forma estratificada para vigilar la pérdida sin tocar test.",
+      "up": "Más validación deja menos ejemplos para ajustar los pesos de la red.",
+      "down": "Menos validación da una estimación más variable de la mejor época.",
+      "where": {
+        "code_file": "mlp",
+        "start": 103,
+        "end": 111
+      },
+      "say": "El 15 % se toma únicamente de las 3 998 reseñas de train (600 filas), dejando intactas las 2 498 de test.",
+      "editable": true,
+      "min": 0.05,
+      "max": 0.35,
+      "step": 0.05
+    },
+    {
+      "key": "MLP_PACIENCIA",
+      "label": "Paciencia de parada temprana",
+      "model": "mlp_manual",
+      "group": "mlp_manual",
+      "default": 5,
+      "type": "integer",
+      "meaning": "Épocas consecutivas sin una mejora de al menos 0,0001 en val_loss antes de detener el bucle.",
+      "up": "Tolera más épocas sin mejora antes de parar.",
+      "down": "Detiene antes si la pérdida se estanca.",
+      "where": {
+        "code_file": "mlp",
+        "start": 103,
+        "end": 146
+      },
+      "say": "Con paciencia 5 y mejora mínima 0,0001 se conserva siempre la copia de pesos con menor log-loss de validación.",
+      "editable": true,
+      "min": 1,
+      "max": 15,
+      "step": 1
+    },
+    {
+      "key": "SEED",
+      "label": "Semilla global",
+      "model": "global",
+      "group": "global",
+      "default": 42,
+      "type": "integer",
+      "meaning": "Semilla compartida para partición estratificada interna, inicialización del MLP y permutación por época.",
+      "up": "Otro entero selecciona otra secuencia aleatoria sin mejorar por sí mismo el modelo.",
+      "down": "Mantener 42 asegura reproducibilidad al comparar configuraciones.",
+      "where": {
+        "code_file": "rl",
+        "start": 29,
+        "end": 30
+      },
+      "say": "Usamos semilla 42 en ambos cuadernos para que los experimentos sean reproducibles.",
+      "editable": true,
+      "min": 0,
+      "max": 10000,
+      "step": 1
+    }
+  ],
+  "experiment_notes": [
+    "El laboratorio ejecuta entrenamiento real en Python sobre las 6 496 reseñas limpias con codificación 0, 1, 2 (sin -1).",
+    "Las curvas del MLP muestran únicamente entrenamiento interno y validación interna; prueba (2 498) se evalúa solo al final.",
+    "El paquete .joblib del dashboard nunca se sobrescribe con experimentos temporales del laboratorio."
+  ]
+}

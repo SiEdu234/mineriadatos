@@ -1,0 +1,106 @@
+{
+  "id": "etiquetado",
+  "title": "Etiquetado y codificación numérica",
+  "subtitle": "Las seis reglas de EduRABSA (R1 a R6) y la conversión explícita 0, 1, 2 sin -1",
+  "phase": "Fase 4: Etiquetado",
+  "inputs": [
+    "Etiquetas manuales oficiales de EduRABSA_SA en la columna output (texto).",
+    "Protocolo de seis reglas de anotación del estudio original (Hua et al., 2025)."
+  ],
+  "outputs": [
+    "Variable objetivo numérica output_id: negative = 0, neutral = 1, positive = 2.",
+    "Distribución verificada: 954/952/2 092 en train y 648/538/1 312 en test."
+  ],
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Localizar opiniones y sus aspectos",
+      "text": "Primero se identifica la expresión de opinión y luego el elemento al que se refiere. Un listado puramente descriptivo de actividades, sin valoración asociada, no genera una extracción de aspecto.",
+      "example": "En 'the lecturer explains clearly', la opinión es 'explains clearly' y el aspecto evaluado es 'the lecturer'."
+    },
+    {
+      "id": "R2",
+      "title": "Incluir opiniones explícitas e implícitas",
+      "text": "Se anotan valoraciones directas y comentarios cuyo sentimiento se interpreta por el contexto educativo aunque no contengan adjetivos valorativos explícitos.",
+      "example": "Describir una conducta docente poco colaborativa comunica una crítica aunque no aparezca la palabra 'bad'."
+    },
+    {
+      "id": "R3",
+      "title": "Conservar fragmentos literales y consecutivos",
+      "text": "Los aspectos y opiniones se extraen como palabras consecutivas del texto original, con suficiente contexto para identificar su referente.",
+      "example": "'this professor' conserva un referente más claro que 'professor' cuando la reseña menciona varios docentes."
+    },
+    {
+      "id": "R4",
+      "title": "Asignar una categoría por pareja aspecto-opinión",
+      "text": "Cada pareja recibe una única categoría que combina la entidad evaluada y su atributo según el contexto de la reseña.",
+      "example": "Course-Assessment describe la evaluación del curso; Staff-Attitude describe la actitud del docente."
+    },
+    {
+      "id": "R5",
+      "title": "Resolver pronombres y aspectos implícitos",
+      "text": "Cuando el elemento evaluado aparece como pronombre, se revisa la oración adyacente para identificarlo. Si no se halla, se conserva el pronombre y los aspectos implícitos se marcan como null.",
+      "example": "En una reseña de curso que dice 'It's a waste of time!', el curso es un aspecto implícito."
+    },
+    {
+      "id": "R6",
+      "title": "Usar neutral para sentimiento débil o mixto",
+      "text": "Neutral agrupa sentimientos débiles o ligeramente positivos/negativos, así como comentarios mixtos que combinan elogios y críticas dentro de la misma reseña (frecuentemente con conectores como 'but' o 'though').",
+      "example": "'Interesting material, but some parts are tricky.' recibe polaridad general neutral al mezclar valoración positiva y crítica."
+    }
+  ],
+  "steps": [
+    {
+      "title": "Aplicar la conversión numérica explícita (0, 1, 2 sin -1)",
+      "code_file": "rl",
+      "start": 30,
+      "end": 34,
+      "explain": [
+        "En el CSV crudo, output viene como texto ('negative', 'neutral', 'positive'). Los algoritmos requieren valores numéricos para calcular funciones de pérdida y gradientes.",
+        "Definimos MAPA_ETIQUETAS = {'negative': 0, 'neutral': 1, 'positive': 2} e ID_A_ETIQUETA para decodificar al mostrar resultados y en el dashboard.",
+        "Evitamos -1 de forma deliberada: en redes neuronales (MLP / Deep Learning) los índices de clase deben ser enteros no negativos contiguos desde 0."
+      ],
+      "say": "Transformamos las etiquetas textuales de output a enteros no negativos: negative es 0, neutral es 1 y positive es 2. Nunca usamos -1 porque genera problemas en aprendizaje profundo.",
+      "notes": [
+        "Esta fue una de las preguntas clave de la profesora: recordar de memoria negative=0, neutral=1, positive=2.",
+        "En train limpio hay 954 negativos (23,9 %), 952 neutrales (23,8 %) y 2 092 positivos (52,3 %)."
+      ]
+    },
+    {
+      "title": "Conectar las seis reglas del caso de estudio con la clase neutral",
+      "code_file": "mlp",
+      "start": 54,
+      "end": 63,
+      "explain": [
+        "En el estudio original de EduRABSA, un especialista etiquetó manualmente las reseñas con la herramienta ASQE-DPT siguiendo seis reglas exactas (R1 a R6).",
+        "R1 a R5 guían la identificación de opiniones, aspectos, categorías y pronombres. R6 define cuándo asignar neutral: sentimientos muy débiles o reseñas mixtas que mezclan elogios y críticas (por ejemplo con 'but' o 'though').",
+        "Nuestra práctica usa las etiquetas globales oficiales de EduRABSA_SA sin re-etiquetar manualmente; R6 explica por qué neutral es la clase más difícil de separar para ambos clasificadores."
+      ],
+      "say": "El caso de estudio tiene seis reglas exactas de etiquetado (R1 a R6). La más relevante para explicar nuestros resultados es R6, porque agrupa en neutral tanto comentarios con sentimiento débil como reseñas mixtas que combinan elogio y crítica.",
+      "notes": [
+        "Las seis reglas completas están en las tarjetas de abajo para repasarlas antes de la defensa."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Cómo transformaron las etiquetas de texto para que trabajen los algoritmos?",
+      "a": "Mediante un diccionario explícito sin valores negativos: negative = 0, neutral = 1 y positive = 2 (columna output_id). Nunca usamos -1."
+    },
+    {
+      "q": "¿Por qué el caso de estudio etiquetó ciertos comentarios como neutral?",
+      "a": "Por la Regla R6 de EduRABSA: se asigna neutral a sentimientos muy débiles o a comentarios mixtos que mezclan elogios y críticas en el mismo texto (por ejemplo unidos con 'but')."
+    },
+    {
+      "q": "¿El conjunto de datos está balanceado entre las tres clases?",
+      "a": "No. Positive representa algo más de la mitad del corpus (52,3 % en train y 52,5 % en test), mientras negative y neutral rondan entre 21,5 % y 25,9 %. Por eso usamos class_weight='balanced' en Regresión Logística y F1 macro para evaluar."
+    }
+  ],
+  "figures": [
+    {
+      "file": "distribucion_clases.png",
+      "caption": "Distribución de clases en entrenamiento (3 998) y prueba (2 498)",
+      "explain": "Positive (código 2) es la clase mayoritaria en ambas particiones; negative (0) y neutral (1) tienen proporciones menores y similares entre sí."
+    }
+  ]
+}

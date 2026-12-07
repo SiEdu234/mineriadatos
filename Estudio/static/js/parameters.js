@@ -1,0 +1,15 @@
+import { esc } from './utils.js';
+
+export function parameterList(content){
+ if(Array.isArray(content))return content;
+ if(Array.isArray(content.parameters))return content.parameters;
+ if(Array.isArray(content.groups))return content.groups.flatMap(g=>g.parameters.map(p=>({...p,group:g.title})));
+ return [];
+}
+export function renderHyperparameters(main,content){
+ const parameters=parameterList(content);
+ main.innerHTML=`<header class="page-heading"><p class="eyebrow">QUÉ CAMBIA Y DÓNDE SE CAMBIA</p><h1>Entiende cada hiperparámetro</h1><p>Los valores iniciales son los de su réplica. El efecto de un cambio depende de los datos; el laboratorio permite comprobarlo con entrenamiento real.</p></header><section class="parameter-toolbar"><label>Mostrar<select id="parameter-filter"><option value="all">Todos los parámetros</option><option value="tfidf">TF-IDF y tokenización</option><option value="lr">Regresión Logística</option><option value="mlp">MLP y parada temprana</option><option value="shared">Semilla y controles comunes</option></select></label><input id="parameter-search" type="search" placeholder="Buscar: alpha, max_features, época…" aria-label="Buscar hiperparámetro"><a class="button primary" href="#laboratorio">Probar cambios reales</a></section><section id="parameter-cards" class="parameter-cards"></section>`;
+ const refresh=()=>{const filter=main.querySelector('#parameter-filter').value,search=main.querySelector('#parameter-search').value.toLowerCase();const items=parameters.filter(p=>{const text=JSON.stringify(p).toLowerCase(),model=String(p.model||p.group||'').toLowerCase();let category='shared';if(model.includes('tf')||model.includes('vector'))category='tfidf';else if(model.includes('log')||(model==='lr'||model==='rl'))category='lr';else if(model.includes('mlp')||model.includes('red')||model.includes('manual'))category='mlp';return(filter==='all'||filter===category)&&text.includes(search);});
+  main.querySelector('#parameter-cards').innerHTML=items.map(p=>`<article class="parameter-card"><header><span class="eyebrow">${esc(p.group||p.model)}</span><strong class="parameter-value">${esc(typeof p.default==='object'?JSON.stringify(p.default):p.default)}</strong></header><h2><code>${esc(p.key)}</code></h2><h3>${esc(p.label||'')}</h3><p>${esc(p.meaning||p.explain||'')}</p><section class="parameter-effect"><article><h4>Si aumenta / cambia</h4><p>${esc(p.up||'Depende de la opción elegida.')}</p></article><article><h4>Si disminuye / alternativa</h4><p>${esc(p.down||'Revisa las opciones admitidas en el código.')}</p></article></section><p class="parameter-where"><strong>Dónde está:</strong> ${esc(typeof p.where==='object'?`${p.where.code_file==='dashboard'?'Dashboard/app.py':'Código de la réplica'} · líneas ${p.where.start}–${p.where.end}`:p.where||'Configuración del notebook')}</p>${p.say?`<section class="say-box"><h3>Cómo decirlo</h3><p>${esc(p.say)}</p></section>`:''}</article>`).join('')||'<p>No se encontraron parámetros.</p>';
+ };main.querySelector('#parameter-filter').addEventListener('change',refresh);main.querySelector('#parameter-search').addEventListener('input',refresh);refresh();
+}

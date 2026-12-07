@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Análisis de sentimientos en reseñas educativas con Regresión Logística y MLP.">
+  <title>EduRABSA · Análisis de sentimientos</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23176f69'/%3E%3Cpath d='M11 12h18v4H15v3h12v4H15v3h14v4H11z' fill='white'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script type="module" src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/" aria-label="EduRABSA, inicio"><span class="brand-mark" aria-hidden="true">E</span>EduRABSA</a>
+    <p>Minería de texto <span class="header-divider">/</span> Grupo 8</p>
+  </header>
+  <main>
+    <header class="hero">
+      <p class="eyebrow">OPINIONES EN EDUCACIÓN</p>
+      <h1>Análisis de sentimientos</h1>
+      <p>Clasifica reseñas sobre cursos, docentes y experiencia universitaria.</p>
+    </header>
+
+    <p id="app-error" class="message error" role="alert" hidden></p>
+    <section class="workspace" aria-label="Preparar análisis">
+      <article class="input-panel panel">
+        <header class="panel-heading"><h2>¿Qué quieres analizar?</h2><span class="language-tag">Reseñas en inglés</span></header>
+        <nav class="input-tabs" role="tablist" aria-label="Tipo de entrada">
+          <button id="text-tab" role="tab" aria-selected="true" aria-controls="text-panel" type="button">Escribir reseña</button>
+          <button id="csv-tab" role="tab" aria-selected="false" aria-controls="csv-panel" tabindex="-1" type="button">Subir CSV</button>
+          <button id="ngrams-tab" role="tab" aria-selected="false" aria-controls="ngrams-panel" tabindex="-1" type="button">Unigramas y Bigramas</button>
+        </nav>
+        <section id="text-panel" role="tabpanel" aria-labelledby="text-tab">
+          <label for="review-text">Comentario del estudiante</label>
+          <textarea id="review-text" rows="7" maxlength="20000" placeholder="The lecturer explains the topics clearly, but the assignments need better feedback."></textarea>
+          <p class="field-note"><span>Se analiza el sentimiento de la reseña completa.</span><span id="character-count">0 caracteres</span></p>
+        </section>
+        <section id="csv-panel" role="tabpanel" aria-labelledby="csv-tab" hidden>
+          <label for="csv-file" class="dropzone" id="dropzone">
+            <svg viewBox="0 0 32 32" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M8 3h11l6 6v20H8zM19 3v7h6M12 17h9M12 22h9"/></svg>
+            <strong>Selecciona o arrastra tu archivo CSV</strong>
+            <span>Columna text · Sin etiqueta output · Hasta 5 MB</span>
+            <input id="csv-file" type="file" accept=".csv,text/csv">
+          </label>
+          <p class="field-note"><span id="file-name">Ningún archivo seleccionado</span><a href="/datos-demo.csv" download>Descargar CSV de ejemplo</a></p>
+          <section id="preview" class="preview" hidden aria-label="Vista previa del CSV">
+            <header class="preview-heading"><h3>Vista previa</h3><span class="badge" id="preview-label">Sin etiqueta output</span></header>
+            <p id="preview-info" class="muted"></p>
+            <section class="table-scroll"><table><thead id="preview-head"></thead><tbody id="preview-body"></tbody></table></section>
+            <p class="small muted">Primeras 5 reseñas. La predicción utiliza todas las filas del archivo.</p>
+          </section>
+        </section>
+        <section id="ngrams-panel" role="tabpanel" aria-labelledby="ngrams-tab" hidden>
+          <label for="ngrams-text">Reseña en inglés para desglosar tokenización y n-gramas</label>
+          <textarea id="ngrams-text" rows="4" maxlength="20000" placeholder="Notes were unorganized and no help on piazza, not clear at all.">Notes were unorganized and no help on piazza, not clear at all.</textarea>
+          <p class="field-note"><span>Muestra limpieza, unigramas (1 palabra), bigramas (2 palabras) y pesos TF-IDF.</span><button id="ngrams-button" class="button secondary" type="button">Desglosar n-gramas</button></p>
+          <section id="ngrams-result" class="ngrams-result" hidden></section>
+        </section>
+        <p id="input-error" class="message error" role="alert" hidden></p>
+        <footer class="input-footer"><p id="input-status" aria-live="polite">Escribe una reseña para comenzar.</p><button id="predict-button" class="button primary" type="button" disabled>Analizar sentimiento</button></footer>
+      </article>
+
+      <aside class="model-panel panel" aria-labelledby="model-heading">
+        <p class="eyebrow">MODELO PARA EL ANÁLISIS</p>
+        <h2 id="model-heading">Selecciona el modelo</h2>
+        <label class="sr-only" for="model-select">Modelo</label>
+        <select id="model-select" disabled><option>Cargando opciones…</option></select>
+        <p id="model-description" class="model-description"></p>
+        <section class="reference-metrics" aria-label="Resultados de referencia del modelo seleccionado">
+          <header><h3>Evaluación de referencia</h3><span id="best-badge" class="badge" hidden>Mayor F1 macro</span></header>
+          <p class="metric-main"><strong id="model-f1">—</strong><span>F1 macro</span></p>
+          <dl class="metrics-list"><div><dt>Accuracy</dt><dd id="model-accuracy">—</dd></div><div><dt>Precisión macro</dt><dd id="model-precision">—</dd></div><div><dt>Recall macro</dt><dd id="model-recall">—</dd></div></dl>
+          <p class="small muted">Resultados guardados sobre las 2 498 reseñas de prueba del proyecto.</p>
+        </section>
+        <p class="model-footer">Las reseñas nuevas se procesan con el vectorizador TF-IDF y el modelo ya entrenados.</p>
+      </aside>
+    </section>
+    <footer class="page-footer"><span>EduRABSA_SA · Regresión Logística y MLP</span><span>Proyecto de fin de ciclo · Grupo 8</span></footer>
+  </main>
+
+  <dialog id="results-modal" aria-label="Análisis y resultados">
+    <section id="loading-panel" class="loading-panel" aria-labelledby="loading-title">
+      <span class="spinner" aria-hidden="true"></span><h2 id="loading-title">Analizando reseñas</h2>
+      <p id="loading-message" aria-live="polite">Preparando el texto…</p>
+      <progress id="loading-progress" max="100" value="0" aria-label="Progreso del análisis"></progress>
+    </section>
+    <section id="results-panel" class="results-panel" hidden>
+      <header class="results-heading"><section><p class="eyebrow" id="result-model"></p><h2 id="results-title">Resultados del análisis</h2><p id="result-total" class="muted"></p></section><nav class="result-actions" aria-label="Acciones de resultados"><button id="download-button" class="button secondary" type="button">Descargar CSV</button><button id="close-results" class="icon-button" type="button" aria-label="Cerrar resultados"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></nav></header>
+      <section class="result-counts" aria-label="Cantidad por sentimiento">
+        <article class="sentiment-card negative"><p>Negativo</p><strong id="count-negative">0</strong><span id="pct-negative"></span></article>
+        <article class="sentiment-card neutral"><p>Neutral</p><strong id="count-neutral">0</strong><span id="pct-neutral"></span></article>
+        <article class="sentiment-card positive"><p>Positivo</p><strong id="count-positive">0</strong><span id="pct-positive"></span></article>
+      </section>
+      <section class="result-visuals">
+        <article id="distribution-panel" class="visual-panel"><h3>Sentimientos predichos</h3><p class="muted small">Distribución de las reseñas del archivo.</p><svg id="distribution-chart" viewBox="0 0 460 200" role="img" aria-label="Cantidad de reseñas por sentimiento"></svg></article>
+        <article class="visual-panel detail-panel"><header><h3 id="detail-title">Detalle de la reseña</h3><span id="detail-badge" class="sentiment-badge"></span></header><blockquote id="detail-text"></blockquote><h4>Probabilidades estimadas</h4><section id="probability-bars" aria-label="Probabilidades de cada sentimiento"></section><p class="small muted">La clase predicha corresponde a la probabilidad más alta.</p></article>
+      </section>
+      <section id="result-table-section"><header class="preview-heading"><h3>Reseñas clasificadas</h3><p class="small muted">Selecciona una fila para ver sus probabilidades.</p></header><section class="table-scroll result-table-scroll"><table><thead><tr><th scope="col">Registro</th><th scope="col">Reseña</th><th scope="col">Sentimiento</th><th scope="col">Probabilidad de la clase</th><th scope="col"><span class="sr-only">Detalle</span></th></tr></thead><tbody id="results-body"></tbody></table></section><nav class="pagination" aria-label="Páginas de resultados"><button id="previous-page" class="button secondary" type="button">Anterior</button><p id="page-info"></p><button id="next-page" class="button secondary" type="button">Siguiente</button></nav></section>
+    </section>
+  </dialog>
+</body>
+</html>

@@ -1,0 +1,83 @@
+{
+  "id": "entrenamiento",
+  "title": "Entrenamiento y control de convergencia",
+  "subtitle": "Particiones exactas (61,5 % / 38,5 %), Regresión Logística y MLP regularizado en 30 épocas",
+  "phase": "Fase 6: Entrenamiento",
+  "inputs": [
+    "Entrenamiento oficial: 3 998 reseñas (61,5 % del corpus limpio).",
+    "Prueba oficial reservada: 2 498 reseñas (38,5 % del corpus limpio)."
+  ],
+  "outputs": [
+    "Regresión Logística ajustada sobre las 3 998 reseñas con class_weight='balanced'.",
+    "MLP regularizado (32, 16), alpha=0,4, lr=0,0005, mejor época 29 (val_loss = 0,6324)."
+  ],
+  "steps": [
+    {
+      "title": "Entrenar Regresión Logística (Notebook 01 - ML)",
+      "code_file": "rl",
+      "start": 87,
+      "end": 97,
+      "explain": [
+        "LogisticRegression se entrena con las 3 998 reseñas de entrenamiento oficial (61,5 % del corpus), usando C=1.0, solver='lbfgs', max_iter=1000 y class_weight='balanced'.",
+        "class_weight='balanced' aumenta el peso relativo de las clases minoritarias (negative = 0 y neutral = 1) durante la optimización para evitar que positive (2) domine el ajuste.",
+        "No requiere bucle manual por épocas porque lbfgs optimiza directamente la función convexa hasta converger."
+      ],
+      "say": "En el primer notebook entrenamos Regresión Logística con las 3 998 reseñas de entrenamiento, C igual a 1, optimizador lbfgs y pesos balanceados para compensar que la clase positiva es más frecuente.",
+      "notes": [
+        "Partición en RL: 61,5 % entrenamiento (3 998) y 38,5 % prueba (2 498)."
+      ]
+    },
+    {
+      "title": "Configurar el MLP regularizado y la partición 85/15 interna (Notebook 02 - DL)",
+      "code_file": "mlp",
+      "start": 92,
+      "end": 114,
+      "explain": [
+        "En pruebas iniciales con capas (64, 32), alpha=0,01 y tasa 0,001, el MLP sobreajustaba rápido: la pérdida de validación rebotaba hacia arriba tras la época 4 mientras entrenamiento caía a 0,04.",
+        "Para corregir el sobreajuste y lograr curvas convergentes, redujimos la capacidad a dos capas ocultas de (32, 16) neuronas, elevamos la regularización L2 a alpha = 0,4 y bajamos learning_rate_init a 0,0005 con batch_size = 64 y activación ReLU.",
+        "Solo sobre el conjunto oficial de entrenamiento (3 998 reseñas) se separa una validación interna estratificada del 15 %: quedan 3 398 reseñas para ajustar pesos (52,3 % del total) y 600 para validación interna (9,2 % del total). El 38,5 % de prueba (2 498) no se toca."
+      ],
+      "say": "Para corregir el sobreajuste del MLP redujimos las capas ocultas a 32 y 16 neuronas, subimos la regularización L2 alpha a 0,4 y bajamos la tasa de aprendizaje a 0,0005. Dividimos solo el entrenamiento oficial en 3 398 filas de ajuste (52,3 % del total) y 600 de validación interna (9,2 %), sin tocar las 2 498 de prueba (38,5 %).",
+      "notes": [
+        "Suma exacta del corpus limpio: 52,3 % + 9,2 % + 38,5 % = 100,0 % (3 398 + 600 + 2 498 = 6 496).",
+        "Esta suma exacta responde directo a la duda de la profesora sobre las divisiones 70/20/20."
+      ]
+    },
+    {
+      "title": "Ejecutar 30 épocas y graficar solo Entrenamiento y Validación",
+      "code_file": "mlp",
+      "start": 121,
+      "end": 155,
+      "explain": [
+        "El ciclo ejecuta hasta 30 épocas con partial_fit, permutando el orden de las 3 398 filas en cada época con semilla reproducible (SEED + epoca).",
+        "En cada época se registran accuracy y log-loss únicamente para entrenamiento (3 398) y validación interna (600). Eliminamos la curva de test del gráfico de épocas porque test debe permanecer cerrado hasta la evaluación final.",
+        "La pérdida de validación desciende de forma progresiva desde 1,0619 (época 1) hasta 0,6324 (época 29) sin rebotar, y el accuracy de validación sube de 0,5500 hasta estabilizarse en 0,7167. Se conservan los pesos de la época 29."
+      ],
+      "say": "El MLP corre 30 épocas con partial_fit mostrando solo dos curvas: entrenamiento y validación interna. La pérdida de validación baja de 1,0619 a 0,6324 sin rebotar y se guardan los pesos de la época 29.",
+      "notes": [
+        "El conjunto de prueba (2 498) solo se evalúa al final con los pesos de la época 29."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Cuál es exactamente la división de datos en entrenamiento, validación y prueba?",
+      "a": "De las 6 496 reseñas limpias: 3 998 son entrenamiento oficial (61,5 %) y 2 498 son prueba oficial (38,5 %). En el MLP, el entrenamiento oficial se subdivide internamente en 3 398 de ajuste (52,3 % del total) y 600 de validación interna (9,2 % del total)."
+    },
+    {
+      "q": "¿Por qué la gráfica de curvas del MLP ahora tiene solo dos líneas y no tres?",
+      "a": "Porque el conjunto de prueba (test) no debe intervenir durante las épocas de entrenamiento. Las curvas de aprendizaje muestran únicamente entrenamiento (3 398) y validación interna (600); la prueba (2 498) se evalúa solo al final."
+    },
+    {
+      "q": "¿Cómo corrigieron el sobreajuste del MLP que señaló la profesora?",
+      "a": "Redujimos la arquitectura de (64, 32) a (32, 16), aumentamos la regularización L2 alpha de 0,01 a 0,4 y ajustamos la tasa inicial a 0,0005. Así la pérdida de validación dejó de rebotar y convergió suavemente hasta 0,6324 en la época 29."
+    }
+  ],
+  "figures": [
+    {
+      "file": "mlp_curvas_aprendizaje.png",
+      "caption": "Curvas de rendimiento (accuracy) y pérdida (log-loss) del MLP en 30 épocas",
+      "explain": "Dos curvas limpias: Entrenamiento (3 398) y Validación interna (600). La pérdida de validación baja de 1,0619 a 0,6324 sin rebote y la línea vertical marca la época elegida (29)."
+    }
+  ]
+}

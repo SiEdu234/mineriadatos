@@ -1,0 +1,63 @@
+{
+  "id": "recopilacion",
+  "title": "Recopilación y estructura de datos",
+  "subtitle": "Dataset crudo en CSV y Excel, columnas de entrada/salida y partición oficial",
+  "phase": "Fase 2: Recopilación",
+  "inputs": [
+    "edurabsa_sa_train.csv (4 000 filas crudas) y edurabsa_sa_test.csv (2 500 filas crudas).",
+    "Respaldo en Excel EduRABSA_SA_Dataset.xlsx con hojas train y test para inspección directa."
+  ],
+  "outputs": [
+    "DataFrames crudos train_raw y test_raw con las 5 columnas oficiales del corpus.",
+    "Identificación clara de variables: entrada (text), salida (output) y descartadas (id, task_type, original_id)."
+  ],
+  "steps": [
+    {
+      "title": "Leer las particiones oficiales crudas sin mezclarlas",
+      "code_file": "rl",
+      "start": 40,
+      "end": 44,
+      "explain": [
+        "EduRABSA (Hua et al., 2025, Universidad de Auckland) reúne 6 500 reseñas en inglés de tres fuentes: Universidad de Waterloo (3 000), RateMyProfessor (3 000) y Universidad de Exeter (500).",
+        "La variante EduRABSA_SA ya distribuye dos particiones oficiales separadas: 4 000 reseñas en train y 2 500 en test. Ambos notebooks leen directamente esos archivos crudos.",
+        "Para responder rápido durante revisiones, el dataset crudo también está convertido a Excel en Dataset/EduRABSA_SA_Dataset.xlsx con sus dos hojas."
+      ],
+      "say": "Cargamos las dos particiones oficiales crudas del dataset en inglés: 4 000 filas de entrenamiento y 2 500 de prueba. Además tenemos el mismo dataset en Excel para mostrar sus encabezados y valores directamente.",
+      "notes": [
+        "Si la profesora pide abrir el conjunto de datos en crudo, abre Dataset/EduRABSA_SA_Dataset.xlsx o los CSV de Dataset/csv/.",
+        "Nunca se mezclan train y test antes de limpiar o vectorizar."
+      ]
+    },
+    {
+      "title": "Identificar columnas de entrada, salida y descartadas",
+      "code_file": "rl",
+      "start": 54,
+      "end": 63,
+      "explain": [
+        "Cada archivo tiene 5 columnas: id, task_type, original_id, text y output.",
+        "La línea df[['text', 'output']].copy() deja explícito en código que solo ingresan dos columnas del dataset: text como variable de entrada (X) y output como variable de salida supervisada (y).",
+        "id, task_type y original_id se descartan porque son identificadores o etiquetas constantes de tarea que no aportan información semántica y podrían inducir memorización."
+      ],
+      "say": "De las cinco columnas del dataset, el algoritmo solo toma text como variable de entrada y output como variable de salida supervisada. Las otras tres columnas (id, task_type y original_id) se descartan explícitamente en el código.",
+      "notes": [
+        "En la defensa, nombra siempre las columnas exactas: entrada = text, salida = output.",
+        "Esta selección explícita responde directamente a la observación docente de verificar que el código sí tome las columnas del dataset."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿En qué idioma viene el conjunto de datos y cuántas filas trae?",
+      "a": "Viene en inglés con 6 500 reseñas crudas: 4 000 en entrenamiento y 2 500 en prueba. Tras limpiar 4 filas inválidas o vacías quedan 6 496 (3 998 train y 2 498 test)."
+    },
+    {
+      "q": "¿Cuáles son exactamente la variable de entrada y la variable de salida?",
+      "a": "La variable de entrada (X) es la columna text y la variable de salida (y) es la columna output. Las columnas id, task_type y original_id se descartan."
+    },
+    {
+      "q": "¿Por qué el dataset tiene dos archivos separados en lugar de un solo 70/30?",
+      "a": "Porque EduRABSA_SA ya trae su partición oficial de entrenamiento (61,5 %) y evaluación/prueba (38,5 %), lo que permite comparar los resultados de forma reproducible con el estudio base."
+    }
+  ],
+  "figures": []
+}

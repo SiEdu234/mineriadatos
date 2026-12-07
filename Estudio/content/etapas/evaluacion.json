@@ -1,0 +1,92 @@
+{
+  "id": "evaluacion",
+  "title": "Evaluación comparativa (Tablas, ROC y Matriz)",
+  "subtitle": "Resultados reales sobre las 2 498 reseñas de prueba y criterio de selección",
+  "phase": "Fase 7: Evaluación",
+  "inputs": [
+    "Modelos finales guardados: Regresión Logística y MLP (época 29).",
+    "Conjunto oficial de prueba: X_test (2 498 x 5 000) e y_test (0, 1, 2)."
+  ],
+  "outputs": [
+    "Regresión Logística en test: Accuracy 0,7234 | Precisión* 0,6865 | Recall* 0,6978 | F1* 0,6889 | AUC 0,8746.",
+    "MLP en test: Accuracy 0,7318 | Precisión* 0,6781 | Recall* 0,6609 | F1* 0,6664 | AUC 0,8764."
+  ],
+  "steps": [
+    {
+      "title": "Calcular métricas globales y por clase con etiquetas 0, 1, 2",
+      "code_file": "mlp",
+      "start": 184,
+      "end": 200,
+      "explain": [
+        "evaluar() calcula Accuracy, Precisión macro (*), Recall macro (*), F1 macro (*), AUC macro One-vs-Rest y la matriz de confusión 3x3 usando labels=[0, 1, 2].",
+        "En prueba oficial (2 498 reseñas), MLP logra el mayor Accuracy (0,7318) y el mayor AUC macro (0,8764). Regresión Logística gana en Precisión macro (0,6865), Recall macro (0,6978) y F1 macro (0,6889).",
+        "Se selecciona Regresión Logística como modelo predeterminado del dashboard porque obtiene el mayor F1 macro, métrica que pondera por igual las tres polaridades sin dejarse arrastrar por la clase mayoritaria positive."
+      ],
+      "say": "En las 2 498 reseñas de prueba, MLP alcanza mayor accuracy (0,7318) y AUC macro (0,8764), pero elegimos Regresión Logística para el prototipo por su mayor F1 macro (0,6889) y mejor equilibrio entre las tres clases.",
+      "notes": [
+        "En entrenamiento (3 998): RL obtiene F1* 0,8910 (Acc 0,8974) y MLP obtiene F1* 0,8786 (Acc 0,9022), ya sin la brecha extrema del sobreajuste anterior."
+      ]
+    },
+    {
+      "title": "Leer matrices de confusión 3x3 y errores graves",
+      "code_file": "mlp",
+      "start": 258,
+      "end": 277,
+      "explain": [
+        "En la matriz de confusión de prueba, la diagonal muestra aciertos: Regresión Logística acierta 465 negativos, 322 neutrales y 1 020 positivos (1 807 / 2 498 = 0,7234).",
+        "MLP acierta 457 negativos, 212 neutrales y 1 159 positivos (1 828 / 2 498 = 0,7318; recall positivo de 88,3 %).",
+        "Sin embargo, MLP clasifica 94 reseñas negativas como positivas, más del doble que Regresión Logística (46 casos), y recupera menos reseñas neutrales (recall 39,4 % frente a 59,9 % de RL)."
+      ],
+      "say": "En la matriz de confusión se ve que MLP acierta más reseñas positivas (1 159 frente a 1 020), pero comete más del doble de errores graves negativo hacia positivo (94 frente a 46) y recupera menos neutrales que Regresión Logística.",
+      "notes": [
+        "Para hablar de VP, FP, FN y VN en 3 clases se elige primero una clase objetivo y se agrupan las otras dos como resto (puedes practicarlo en el panel interactivo de abajo)."
+      ]
+    },
+    {
+      "title": "Interpretar las curvas ROC One-vs-Rest en prueba",
+      "code_file": "mlp",
+      "start": 280,
+      "end": 299,
+      "explain": [
+        "Cada curva ROC compara una clase frente a las otras dos (One-vs-Rest) usando las probabilidades de predict_proba.",
+        "Ambos modelos discriminan muy bien los extremos: en negative (0) obtienen AUC 0,9105 (RL) y 0,9096 (MLP); en positive (2) alcanzan 0,9136 (RL) y 0,9145 (MLP).",
+        "Neutral (1) tiene menor AUC (0,7996 en RL y 0,8050 en MLP) debido a la ambigüedad de comentarios mixtos descrita en la Regla R6."
+      ],
+      "say": "En las curvas ROC One-vs-Rest ambos modelos superan 0,90 de AUC en negativo y positivo, mientras neutral queda cerca de 0,80 por los comentarios mixtos de la Regla R6. No hace falta curva ROC de entrenamiento porque la generalización se evalúa en prueba.",
+      "notes": [
+        "AUC mide separación de probabilidades en todos los umbrales; no equivale al accuracy."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Cuál modelo es mejor y por qué eligieron Regresión Logística para el dashboard?",
+      "a": "Regresión Logística obtuvo el mayor F1 macro en prueba (0,6889 frente a 0,6664 del MLP), mejor recall macro (0,6978 frente a 0,6609) y redujo a la mitad los errores graves de clasificar una crítica negativa como positiva (46 frente a 94)."
+    },
+    {
+      "q": "¿Por qué la clase neutral tiene el F1 más bajo en ambos algoritmos?",
+      "a": "Porque según la Regla R6 de EduRABSA, neutral incluye tanto sentimientos débiles como reseñas mixtas con elogios y críticas simultáneas, algo difícil de separar usando solo frecuencias TF-IDF."
+    },
+    {
+      "q": "¿Hace falta incluir curva ROC de entrenamiento?",
+      "a": "No. Las curvas ROC y la matriz de confusión se reportan sobre prueba (test) para evaluar generalización en datos no vistos; para entrenamiento ya se reporta el AUC macro en la Tabla 5 (0,9820 y 0,9765)."
+    }
+  ],
+  "figures": [
+    {
+      "file": "matrices_confusion_test.png",
+      "caption": "Matrices de confusión 3x3 sobre las 2 498 reseñas de prueba",
+      "explain": "RL acierta 465 negativos, 322 neutrales y 1 020 positivos (46 neg->pos). MLP acierta 457 negativos, 212 neutrales y 1 159 positivos (94 neg->pos)."
+    },
+    {
+      "file": "curvas_roc_ovr_test.png",
+      "caption": "Curvas ROC One-vs-Rest en evaluación (test)",
+      "explain": "AUC macro: 0,8746 en Regresión Logística y 0,8764 en MLP. Los polos negative y positive superan 0,90 en ambos modelos."
+    },
+    {
+      "file": "comparacion_metricas.png",
+      "caption": "Comparación de métricas principales en entrenamiento y prueba",
+      "explain": "Con la regularización del MLP (alpha=0,4), la brecha entre entrenamiento y prueba es comparable a la de Regresión Logística."
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "title": "EduRABSA - Taller de estudio del Grupo 8",
+  "description": "Guía interactiva actualizada con los dos códigos separados (ML y DL), codificación 0, 1, 2, MLP regularizado en 30 épocas y respuestas para la defensa.",
+  "source_rl": "Codigos/local_01_regresion_logistica.py",
+  "source_mlp": "Codigos/local_02_mlp_deep_learning.py",
+  "source_dashboard": "Dashboard/app.py",
+  "code_line_numbers": "Las líneas señaladas corresponden a los scripts locales separados (local_01 y local_02) y a Dashboard/app.py, equivalentes a los dos notebooks de Google Colab.",
+  "study_notes": [
+    "Variables exactas: entrada = text, salida = output (codificada como negative=0, neutral=1, positive=2 sin -1). Descartadas: id, task_type, original_id.",
+    "Partición exacta: 6 496 reseñas limpias = 3 998 train (61,5 %) + 2 498 test (38,5 %). En MLP, train se divide en 3 398 ajuste (52,3 %) + 600 validación interna (9,2 %).",
+    "Ingeniería de características: ambos algoritmos usan tokenización, unigramas/bigramas (1, 2) y TF-IDF (5 000 términos, sin stopwords) en dos notebooks separados.",
+    "Modelo elegido para el dashboard: Regresión Logística (F1* = 0,6889 frente a 0,6664 del MLP; 46 errores graves neg->pos frente a 94 del MLP)."
+  ],
+  "stage_files": [
+    "etapas/requerimientos.json",
+    "etapas/recopilacion.json",
+    "etapas/limpieza.json",
+    "etapas/etiquetado.json",
+    "etapas/caracteristicas.json",
+    "etapas/entrenamiento.json",
+    "etapas/evaluacion.json",
+    "etapas/implementacion.json",
+    "etapas/monitoreo.json"
+  ]
+}

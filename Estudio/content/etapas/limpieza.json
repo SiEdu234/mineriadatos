@@ -1,0 +1,66 @@
+{
+  "id": "limpieza",
+  "title": "Limpieza de datos",
+  "subtitle": "Normalización del texto inglés conservando negaciones y descarte de 4 registros",
+  "phase": "Fase 3: Limpieza",
+  "inputs": [
+    "DataFrames crudos train_raw (4 000) y test_raw (2 500) con columnas text y output."
+  ],
+  "outputs": [
+    "Columna text_clean normalizada y columna output_id codificada en 0, 1, 2.",
+    "3 998 reseñas válidas de entrenamiento (61,5 %) y 2 498 de prueba (38,5 %)."
+  ],
+  "steps": [
+    {
+      "title": "Normalizar texto conservando negaciones y contracciones",
+      "code_file": "rl",
+      "start": 47,
+      "end": 51,
+      "explain": [
+        "limpiar_texto pasa cada reseña a minúsculas, elimina enlaces (http/www), retira caracteres que no sean letras inglesas, espacios o apóstrofes, y compacta espacios múltiples.",
+        "No se aplica eliminación agresiva de stopwords: palabras como not, no o never cambian por completo el sentido de una reseña ('not good' pasaría a ser 'good' si se borra 'not').",
+        "Estas reglas son determinísticas y se aplican de manera idéntica a entrenamiento y prueba sin aprender nada de test."
+      ],
+      "say": "Limpiamos mayúsculas, enlaces y símbolos raros conservando letras inglesas, apóstrofes y negaciones como not, no y never, porque quitar stopwords en análisis de sentimientos invierte la polaridad.",
+      "notes": [
+        "Este bloque de limpieza mide solo 15 líneas y está incluido al inicio de ambos notebooks para que cada uno sea autocontenido."
+      ]
+    },
+    {
+      "title": "Filtrar registros inválidos y construir output_id",
+      "code_file": "rl",
+      "start": 54,
+      "end": 68,
+      "explain": [
+        "preparar_datos toma únicamente ['text', 'output'], normaliza output en minúsculas sin espacios y conserva solo etiquetas pertenecientes a negative, neutral o positive.",
+        "Luego limpia text en text_clean y descarta cualquier fila cuyo texto quede vacío. En total se eliminan 4 filas: 2 en train (1 etiqueta nula y 1 texto solo con símbolos '+++') y 2 en test (1 etiqueta nula y 1 texto sin letras inglesas).",
+        "Finalmente aplica out['output'].map(MAPA_ETIQUETAS).astype(int) para crear output_id con enteros 0, 1 y 2."
+      ],
+      "say": "Al validar etiquetas y textos se descartaron exactamente dos filas en entrenamiento y dos en prueba, quedando 3 998 reseñas de entrenamiento y 2 498 de prueba, ya con su etiqueta numérica 0, 1 y 2.",
+      "notes": [
+        "Total limpio = 6 496 reseñas (61,5 % entrenamiento y 38,5 % prueba)."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Por qué no eliminaron stopwords?",
+      "a": "Porque en análisis de sentimientos las palabras de negación como not, no o never suelen estar en listas de stopwords; quitarlas convertiría 'not good' en 'good'."
+    },
+    {
+      "q": "¿Cuántos registros se eliminaron en la limpieza y por qué?",
+      "a": "Cuatro en total: dos en entrenamiento y dos en prueba (en cada conjunto, uno por etiqueta inválida/ausente en output y otro porque quedó vacío tras quitar símbolos no alfabéticos)."
+    },
+    {
+      "q": "¿Por qué mantienen la limpieza en ambos notebooks?",
+      "a": "Porque cada notebook recibe los CSV crudos directamente; incluir las 15 líneas de limpieza hace que ambos cuadernos sean reproducibles y transparentes en Colab."
+    }
+  ],
+  "figures": [
+    {
+      "file": "diagrama_limpieza_datos.png",
+      "caption": "Resumen de reglas de limpieza y conteo antes y después",
+      "explain": "De 6 500 reseñas crudas (4 000 train y 2 500 test) se conservan 6 496 limpias (3 998 train y 2 498 test)."
+    }
+  ]
+}

@@ -1,0 +1,60 @@
+{
+  "id": "implementacion",
+  "title": "Implementación y dashboard en Flask",
+  "subtitle": "Empaquetado .joblib (5,21 MB), decodificación 0, 1, 2 e inferencia sin reentrenar",
+  "phase": "Fase 8: Implementación",
+  "inputs": [
+    "Paquete edurabsa_modelos_dashboard.joblib (5,21 MB) con TF-IDF, RL, MLP y diccionario id_to_label.",
+    "Reseña individual en inglés o archivo CSV con columna text y sin columna output."
+  ],
+  "outputs": [
+    "Polaridad predicha (negative, neutral o positive) y probabilidades estimadas por clase.",
+    "Resumen visual por lotes y descarga de resultados en CSV."
+  ],
+  "steps": [
+    {
+      "title": "Exportar vectorizador, modelos y mapa de decodificación (.joblib)",
+      "code_file": "mlp",
+      "start": 331,
+      "end": 362,
+      "explain": [
+        "local_02_mlp_deep_learning.py empaqueta en edurabsa_modelos_dashboard.joblib (5,21 MB) el vectorizador TF-IDF entrenado, ambos clasificadores (Regresión Logística y MLP regularizado), label_to_id, id_to_label y las métricas de prueba.",
+        "Guardar ambos modelos ya entrenados evita reentrenar cada vez que se abre la aplicación web.",
+        "El paquete se copia automáticamente en Codigos/ y en Dashboard/."
+      ],
+      "say": "Guardamos el vectorizador TF-IDF, los dos modelos entrenados y el diccionario de decodificación 0, 1, 2 en un archivo joblib liviano de 5,21 MB para que el dashboard prediga al instante sin reentrenar.",
+      "notes": []
+    },
+    {
+      "title": "Validar entradas sin etiqueta y decodificar predicciones en Flask",
+      "code_file": "dashboard",
+      "start": 142,
+      "end": 187,
+      "explain": [
+        "Dashboard/app.py carga el paquete .joblib al iniciar, rechaza CSV que incluyan la columna output (para asegurar datos nuevos sin etiqueta) y aplica la misma función limpiar_texto.",
+        "Luego transforma con vectorizer.transform (nunca fit), verifica que la reseña contenga al menos un término del vocabulario entrenado y ejecuta predict y predict_proba.",
+        "Como los modelos fueron entrenados con 0, 1 y 2, app.py traduce las predicciones y el orden de columnas de probabilidad usando id_to_label ({0: 'negative', 1: 'neutral', 2: 'positive'})."
+      ],
+      "say": "El backend en Flask valida que el CSV tenga text y no tenga output, aplica la misma limpieza y transforma con el vocabulario ya entrenado. Luego decodifica las salidas 0, 1 y 2 a texto con id_to_label y devuelve la clase con mayor probabilidad.",
+      "notes": [
+        "En la prueba individual ('The course includes weekly lectures, laboratory sessions and a final examination.'), RL predice Neutral con 50,7 %.",
+        "En el CSV demo (9 reseñas), RL predice 3 negativas, 2 neutrales y 4 positivas."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Por qué el dashboard rechaza un CSV si trae la columna output?",
+      "a": "Para demostrar inferencia real sobre datos sin etiqueta conocida. Si trajera output, el usuario estaría subiendo reseñas ya resueltas."
+    },
+    {
+      "q": "¿Cómo traduce el dashboard los números 0, 1 y 2 de los modelos a texto?",
+      "a": "Mediante el diccionario id_to_label guardado dentro de edurabsa_modelos_dashboard.joblib, que mapea 0 a negative, 1 a neutral y 2 a positive."
+    },
+    {
+      "q": "¿Cada vez que cambian de Regresión Logística a MLP en la interfaz se vuelve a entrenar?",
+      "a": "No. Ambos modelos vienen serializados y listos en el archivo .joblib de 5,21 MB; cambiar el selector solo cambia qué estimador llama a predict_proba."
+    }
+  ],
+  "figures": []
+}

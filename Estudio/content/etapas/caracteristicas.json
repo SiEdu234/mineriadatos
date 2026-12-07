@@ -1,0 +1,59 @@
+{
+  "id": "caracteristicas",
+  "title": "Ingeniería de características (TF-IDF + N-gramas)",
+  "subtitle": "Mismas técnicas base en ambos algoritmos para comparación justa, sin fuga de datos",
+  "phase": "Fase 5: Características",
+  "inputs": [
+    "Columna text_clean de entrenamiento (3 998) y prueba (2 498)."
+  ],
+  "outputs": [
+    "Matrices dispersas TF-IDF de 3 998 x 5 000 (train) y 2 498 x 5 000 (test).",
+    "Vectores objetivo enteros y_train e y_test (0, 1, 2)."
+  ],
+  "steps": [
+    {
+      "title": "Aplicar tokenización, unigramas/bigramas y TF-IDF en ambos modelos",
+      "code_file": "rl",
+      "start": 71,
+      "end": 84,
+      "explain": [
+        "Tanto Regresión Logística (ML) como MLP (DL) aplican las mismas técnicas de ingeniería de características sobre text_clean: tokenización, generación de unigramas y bigramas con ngram_range=(1, 2) y ponderación TF-IDF.",
+        "Usar la misma representación en ambos cuadernos garantiza que la comparación entre ML y DL sea justa y mida el efecto del algoritmo, no diferencias de vocabulario.",
+        "Los parámetros son: max_features=5000, min_df=2, max_df=0.95 y sublinear_tf=True (1 + log(tf)), sin lista de stopwords para conservar negaciones como 'not clear' o 'no help'."
+      ],
+      "say": "Aplicamos exactamente las mismas técnicas de ingeniería de características en ambos algoritmos: tokenización, unigramas y bigramas (1, 2) y ponderación TF-IDF con 5 000 términos y sin quitar stopwords. Así la comparación entre ML y DL se hace sobre la misma matriz.",
+      "notes": [
+        "fit_transform se ejecuta únicamente sobre train_df['text_clean']; sobre test solo se aplica transform.",
+        "Cada fila representa una reseña y cada columna uno de los 5 000 unigramas o bigramas del vocabulario."
+      ]
+    },
+    {
+      "title": "Verificar qué cambia después de TF-IDF en el notebook de MLP",
+      "code_file": "mlp",
+      "start": 77,
+      "end": 90,
+      "explain": [
+        "En el cuaderno 02 (MLP), la matriz X_train (3 998 x 5 000) y y_train (enteros 0, 1, 2) se construyen con la misma configuración TF-IDF.",
+        "La diferencia aparece inmediatamente después: en lugar de entrenar en un solo paso, el MLP divide X_train en 85 % ajuste interno (3 398) y 15 % validación interna (600) para monitorear épocas y controlar regularización.",
+        "X_test (2 498 x 5 000) permanece intacto hasta el final de la ejecución."
+      ],
+      "say": "En el cuaderno de MLP usamos el mismo TF-IDF de unigramas y bigramas, pero a partir de esa matriz el flujo se separa: dividimos train en 85 % ajuste y 15 % validación interna para controlar las épocas de la red neuronal.",
+      "notes": []
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Usaron las mismas técnicas de ingeniería de características para ML y DL o distintas?",
+      "a": "Usamos las mismas técnicas base en ambos algoritmos: tokenización, unigramas y bigramas (ngram_range=(1,2)) y TF-IDF (5 000 términos, sin stopwords) para comparar ML y DL en igualdad de condiciones."
+    },
+    {
+      "q": "¿Por qué utilizan fit_transform en train y solo transform en test?",
+      "a": "Para aprender el vocabulario y los pesos IDF exclusivamente con entrenamiento y evitar fuga de datos desde el conjunto de prueba."
+    },
+    {
+      "q": "¿Para qué sirven los bigramas en este proyecto?",
+      "a": "Para capturar pares consecutivos que cambian el sentido de una palabra aislada, sobre todo negaciones como 'not good', 'not clear' o 'no help'."
+    }
+  ],
+  "figures": []
+}

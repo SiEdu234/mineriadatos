@@ -1,0 +1,3 @@
+﻿Tipo,Algoritmo,Accuracy,Precisión*,Recall*,F1*,AUC macro
+Machine Learning,Regresión Logística,0.7234,0.6865,0.6978,0.6889,0.8746
+Deep Learning,MLP,0.7318,0.6781,0.6609,0.6664,0.8764

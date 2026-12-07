@@ -1,0 +1,63 @@
+{
+  "id": "requerimientos",
+  "title": "Requerimientos del modelo",
+  "subtitle": "Qué problema supervisado resolvemos y por qué separamos ML y DL en dos cuadernos",
+  "phase": "Fase 1: Requerimientos",
+  "inputs": [
+    "Reseñas estudiantiles reales en inglés sobre cursos, docentes e instituciones (EduRABSA_SA).",
+    "Etiqueta previa de polaridad en la columna output: negative, neutral o positive."
+  ],
+  "outputs": [
+    "Predicción supervisada de una de tres clases codificadas como 0, 1 o 2 (sin usar -1).",
+    "Dos flujos separados y comparables: Regresión Logística (ML) y Perceptrón Multicapa (DL)."
+  ],
+  "steps": [
+    {
+      "title": "Definir el problema supervisado y las clases sin -1",
+      "code_file": "rl",
+      "start": 29,
+      "end": 34,
+      "explain": [
+        "Trabajamos un problema de análisis de sentimientos (sentiment analysis) supervisado multiclase en inglés. Cada fila corresponde a una reseña completa cuya etiqueta oficial viene en output.",
+        "La variable de entrada útil (X) es text; la variable de salida supervisada (y) es output. Las columnas id, task_type y original_id son metadatos de trazabilidad y se descartan antes de modelar.",
+        "MAPA_ETIQUETAS convierte explícitamente negative a 0, neutral a 1 y positive a 2. Nunca usamos -1 porque en aprendizaje profundo produce errores con funciones de pérdida multiclase y salidas softmax."
+      ],
+      "say": "Nuestro problema es análisis de sentimientos supervisado en tres clases sobre reseñas universitarias en inglés. Tomamos text como entrada y output como salida, y convertimos output a 0, 1 y 2 evitando -1 para mantener compatibilidad total con aprendizaje profundo.",
+      "notes": [
+        "Si la profesora pregunta por qué buscar literatura en inglés: el término estándar es 'sentiment analysis'.",
+        "SEED = 42 fija la reproducibilidad en ambos cuadernos."
+      ]
+    },
+    {
+      "title": "Separar Machine Learning y Deep Learning en dos cuadernos",
+      "code_file": "rl",
+      "start": 87,
+      "end": 97,
+      "explain": [
+        "Siguiendo la recomendación de tutoría, los dos algoritmos se ejecutan en cuadernos independientes: 01_EduRABSA_Regresion_Logistica_ML.ipynb para aprendizaje automático y 02_EduRABSA_MLP_Deep_Learning.ipynb para aprendizaje profundo.",
+        "Regresión Logística aprende coeficientes lineales sobre las 5 000 características TF-IDF en una sola optimización (lbfgs) usando las 3 998 reseñas de entrenamiento con pesos balanceados.",
+        "El MLP (Perceptrón Multicapa) requiere controles propios de Deep Learning: subdivisión interna de validación, entrenamiento por épocas con partial_fit, regularización L2 reforzada (alpha = 0,4) y parada temprana por log-loss."
+      ],
+      "say": "Separamos los algoritmos en dos notebooks independientes porque el aprendizaje profundo necesita validación interna por épocas y regularización específica, mientras que Regresión Logística se ajusta directamente sobre todo el entrenamiento.",
+      "notes": [
+        "Ambos notebooks leen los mismos archivos crudos para garantizar una comparación justa.",
+        "Los scripts locales local_01 y local_02 replican exactamente el cálculo de los dos notebooks de Colab."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿El problema es supervisado o no supervisado? ¿Por qué?",
+      "a": "Supervisado de clasificación multiclase (sentiment analysis), porque cada reseña viene etiquetada en la columna output con negative, neutral o positive."
+    },
+    {
+      "q": "¿Por qué separaron Regresión Logística y MLP en dos notebooks?",
+      "a": "Porque el aprendizaje profundo requiere controles propios (validación interna estratificada, entrenamiento por épocas, regularización L2 fuerte y curvas de convergencia) que no existen en Regresión Logística."
+    },
+    {
+      "q": "¿Por qué nunca se debe usar -1 en la codificación de etiquetas?",
+      "a": "Aunque algunos clasificadores clásicos lo toleran, en aprendizaje profundo las funciones de pérdida multiclase (entropía cruzada) y capas softmax esperan índices enteros no negativos 0, 1 y 2."
+    }
+  ],
+  "figures": []
+}

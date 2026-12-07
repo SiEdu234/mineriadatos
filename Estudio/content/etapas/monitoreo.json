@@ -1,0 +1,53 @@
+{
+  "id": "monitoreo",
+  "title": "Monitoreo del modelo (propuesta)",
+  "subtitle": "Cuatro controles periódicos propuestos para sostener el rendimiento por semestre",
+  "phase": "Fase 9: Monitoreo",
+  "inputs": [
+    "Reseñas nuevas de semestres futuros que llegan al sistema.",
+    "Muestras auditadas manualmente para recalcular métricas reales."
+  ],
+  "outputs": [
+    "Cuatro controles propuestos: OOV, auditoría muestral, umbral de confianza 0,55 y reemplazo versionado."
+  ],
+  "steps": [
+    {
+      "title": "Control actual implementado: rechazo de reseñas sin vocabulario conocido",
+      "code_file": "dashboard",
+      "start": 159,
+      "end": 167,
+      "explain": [
+        "El control que ya funciona hoy en Dashboard/app.py comprueba si features.getnnz(axis=1) == 0: si una reseña no contiene ninguna palabra del vocabulario TF-IDF de 5 000 términos, el sistema avisa al usuario en lugar de emitir una predicción vacía.",
+        "Como propuesta futura de monitoreo semestral, se plantea medir la tasa de vocabulario fuera de diccionario (OOV) en cada período académico para detectar deriva léxica (por ejemplo nuevos nombres de plataformas o herramientas de IA generativa)."
+      ],
+      "say": "Hoy el dashboard ya bloquea reseñas que no tienen ningún término del vocabulario entrenado. Como propuesta de monitoreo semestral planteamos vigilar la tasa de palabras nuevas fuera de diccionario (OOV).",
+      "notes": [
+        "Aclarar siempre en la defensa qué está implementado hoy y qué es propuesta futura."
+      ]
+    },
+    {
+      "title": "Auditoría muestral, umbral de confianza 0,55 y reemplazo versionado",
+      "code_file": "mlp",
+      "start": 184,
+      "end": 200,
+      "explain": [
+        "El segundo control propone auditar manualmente una muestra estratificada de comentarios cada fin de semestre para recalcular F1 macro y vigilar el recall de negative y neutral.",
+        "El tercer control propone derivar a revisión humana prioritaria las predicciones cuya probabilidad máxima sea inferior a 0,55, ya que suelen corresponder a comentarios mixtos.",
+        "El cuarto control prohíbe el reentrenamiento automático en producción: un modelo candidato solo reemplaza al vigente tras superarlo en un conjunto de prueba actualizado, registrando semilla, versión de scikit-learn e hiperparámetros."
+      ],
+      "say": "Proponemos cuatro controles por semestre: seguimiento de vocabulario nuevo (OOV), auditoría manual para recalcular F1 macro, revisión prioritaria de predicciones con confianza menor a 0,55 y reemplazo controlado sin reentrenamiento automático.",
+      "notes": []
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Los cuatro controles de monitoreo ya están programados en el dashboard?",
+      "a": "No; como pide la consigna, la fase 9 es una propuesta técnica. Lo implementado hoy es el rechazo de reseñas sin términos conocidos en TF-IDF."
+    },
+    {
+      "q": "¿Por qué proponen un umbral de 0,55 para revisión humana?",
+      "a": "Porque en clasificación de tres clases, una probabilidad máxima por debajo de 0,55 indica duda entre clases, frecuente en comentarios mixtos que mezclan elogios y críticas."
+    }
+  ],
+  "figures": []
+}
