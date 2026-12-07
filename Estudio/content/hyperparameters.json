@@ -34,15 +34,15 @@
       "group": "tfidf",
       "default": 5000,
       "type": "integer",
-      "meaning": "Limita cuántas columnas de unigramas y bigramas conserva TF-IDF tras aplicar min_df y max_df. Se usa igual en ambos modelos.",
-      "up": "Amplía el vocabulario y puede conservar expresiones poco frecuentes, pero eleva memoria, tiempo y riesgo de sobreajuste en el MLP.",
-      "down": "Reduce columnas y acelera el entrenamiento, pero puede descartar expresiones útiles para distinguir clases.",
+      "meaning": "Es la cantidad máxima de palabras sueltas y pares de palabras que el modelo aprende a reconocer. En lugar de guardar decenas de miles de términos raros, nos quedamos con los 5 000 más frecuentes y útiles, exactamente iguales para Regresión Logística y MLP.",
+      "up": "Si lo subes (por ejemplo a 10 000), entran palabras más raras: consume más memoria y hace más fácil que el MLP memorice el entrenamiento.",
+      "down": "Si lo bajas demasiado (por ejemplo a 500), el modelo se vuelve más rápido pero pierde vocabulario importante para distinguir críticas y elogios.",
       "where": {
         "code_file": "rl",
         "start": 71,
         "end": 77
       },
-      "say": "max_features fija el vocabulario global en 5 000 unigramas y bigramas compartidos por todas las reseñas.",
+      "say": "max_features=5000 limita el diccionario a las 5 000 palabras y pares de palabras más representativos para ambos modelos.",
       "editable": true,
       "min": 100,
       "max": 10000,
@@ -50,7 +50,7 @@
     },
     {
       "key": "ngram_range",
-      "label": "Longitud de los n-gramas",
+      "label": "Palabras sueltas y pares consecutivos (n-gramas)",
       "model": "tfidf",
       "group": "tfidf",
       "default": [
@@ -58,15 +58,15 @@
         2
       ],
       "type": "select",
-      "meaning": "Incluye palabras individuales (unigramas) y pares consecutivos (bigramas). Permite representar negaciones como 'not good' o 'no help'.",
-      "up": "Agregar trigramas (1, 3) multiplica los candidatos y la dispersión de la matriz.",
-      "down": "Usar solo (1, 1) simplifica el vocabulario, pero separa combinaciones de negación.",
+      "meaning": "Le indica al vectorizador que lea tanto palabras individuales (unigramas, como 'good') como pares de dos palabras seguidas (bigramas, como 'not good' o 'no help'). Sin bigramas, el modelo no vería juntas la negación y el adjetivo.",
+      "up": "Si subes a (1, 3) agrega grupos de tres palabras (trigramas), lo que multiplica mucho el número de combinaciones poco repetidas.",
+      "down": "Si lo bajas a (1, 1) solo mira palabras sueltas y pierde frases cortas clave como 'not clear' o 'very helpful'.",
       "where": {
         "code_file": "rl",
         "start": 71,
         "end": 77
       },
-      "say": "Combinamos unigramas y bigramas (1, 2) en ambos algoritmos para capturar negaciones compuestas.",
+      "say": "Usamos ngram_range=(1, 2) en ambos códigos para capturar palabras sueltas y pares de dos palabras, sobre todo negaciones como 'not good'.",
       "editable": true,
       "options": [
         [
@@ -89,20 +89,20 @@
     },
     {
       "key": "min_df",
-      "label": "Mínimo de reseñas por término",
+      "label": "Mínimo de reseñas donde debe aparecer una palabra",
       "model": "tfidf",
       "group": "tfidf",
       "default": 2,
       "type": "integer",
-      "meaning": "Un término debe aparecer en al menos dos reseñas de entrenamiento para entrar al vocabulario.",
-      "up": "Filtra más palabras poco comunes y reduce ruido léxico, aunque puede quitar términos específicos de clases minoritarias.",
-      "down": "Con min_df=1 entran términos únicos de una sola reseña, aumentando el riesgo de memorización.",
+      "meaning": "Exige que una palabra o par de palabras aparezca en al menos 2 reseñas distintas de entrenamiento para entrar al vocabulario. Así descartamos errores de escritura o términos que solo escribió un único estudiante.",
+      "up": "Si lo subes (por ejemplo a 10), filtras más ruido, pero puedes borrar expresiones reales que usan pocos estudiantes.",
+      "down": "Si lo bajas a 1, entra cualquier palabra que apareció una sola vez, lo que facilita que el modelo memorice ejemplos aislados.",
       "where": {
         "code_file": "rl",
         "start": 71,
         "end": 77
       },
-      "say": "min_df=2 exige presencia en al menos dos documentos de entrenamiento, reduciendo ruido.",
+      "say": "min_df=2 elimina palabras que solo aparecen en una única reseña, limpiando errores de tipeo y ruido.",
       "editable": true,
       "min": 1,
       "max": 30,
@@ -110,20 +110,20 @@
     },
     {
       "key": "max_df",
-      "label": "Máxima proporción de reseñas por término",
+      "label": "Máximo porcentaje de reseñas permitido por palabra",
       "model": "tfidf",
       "group": "tfidf",
       "default": 0.95,
       "type": "number",
-      "meaning": "Excluye términos presentes en más del 95 % de las reseñas de entrenamiento.",
-      "up": "Acercarlo a 1,0 deja pasar términos presentes en casi todo el corpus.",
-      "down": "Bajarlo filtra más palabras frecuentes y podría eliminar términos útiles.",
+      "meaning": "Descarta automáticamente palabras demasiado repetidas que aparecen en más del 95 % de todas las reseñas, porque si una palabra está en casi todos los textos no ayuda a distinguir si una opinión es positiva o negativa.",
+      "up": "Si lo acercas a 1,0, dejas pasar palabras que están en prácticamente todas las reseñas y aportan poco valor.",
+      "down": "Si lo bajas demasiado (por ejemplo a 0,50), podrías borrar palabras frecuentes pero útiles del contexto universitario.",
       "where": {
         "code_file": "rl",
         "start": 71,
         "end": 77
       },
-      "say": "max_df=0,95 retira expresiones presentes en más del 95 % del entrenamiento.",
+      "say": "max_df=0,95 excluye términos presentes en más del 95 % de las reseñas porque no ayudan a diferenciar polaridades.",
       "editable": true,
       "min": 0.5,
       "max": 1.0,
@@ -131,20 +131,20 @@
     },
     {
       "key": "sublinear_tf",
-      "label": "Frecuencia logarítmica",
+      "label": "Suavizar palabras repetidas muchas veces",
       "model": "tfidf",
       "group": "tfidf",
       "default": true,
       "type": "boolean",
-      "meaning": "Aplica 1 + log(tf) para amortiguar repeticiones exageradas de una misma palabra dentro de una reseña.",
-      "up": "Activado evita que repetir muchas veces una palabra domine el vector de la reseña.",
-      "down": "Desactivado utiliza el conteo bruto de frecuencia antes de aplicar IDF.",
+      "meaning": "Aplica una escala logarítmica (1 + log de la frecuencia) para que repetir la misma palabra 10 veces en una reseña no valga 10 veces más que decirla una vez. Evita que un texto muy repetitivo domine la puntuación.",
+      "up": "Activado (True): la primera aparición pesa fuerte y las repeticiones extra suman menos, dando puntuaciones más equilibradas.",
+      "down": "Desactivado (False): cuenta las repeticiones tal cual (10 veces pesa exactamente el décuplo que 1 vez).",
       "where": {
         "code_file": "rl",
         "start": 71,
         "end": 77
       },
-      "say": "sublinear_tf=True suaviza las repeticiones mediante escala logarítmica.",
+      "say": "sublinear_tf=True suaviza el peso de las palabras muy repetidas dentro de una misma reseña.",
       "editable": true,
       "options": [
         true,
@@ -152,21 +152,43 @@
       ]
     },
     {
+      "key": "stop_words",
+      "label": "Conservación de palabras comunes y negaciones",
+      "model": "tfidf",
+      "group": "tfidf",
+      "default": null,
+      "type": "select",
+      "meaning": "En scikit-learn, si no pasamos lista de stopwords queda en None. En este proyecto lo dejamos en None a propósito: las listas estándar de stopwords en inglés borran palabras como 'not', 'no' o 'never', lo que arruinaría el análisis de sentimientos.",
+      "up": "Si se activara 'english', frases negativas como 'not good' perderían el 'not' y el modelo las leería como 'good' (positivas).",
+      "down": "Dejarlo en None conserva todas las negaciones y, junto con ngram_range=(1, 2), permite detectar 'not good' o 'no feedback'.",
+      "where": {
+        "code_file": "rl",
+        "start": 71,
+        "end": 79
+      },
+      "say": "No eliminamos stopwords (queda en None) porque en análisis de sentimientos quitar 'not' o 'no' invierte el significado de la reseña.",
+      "editable": false,
+      "options": [
+        null,
+        "english"
+      ]
+    },
+    {
       "key": "C",
-      "label": "Regularización inversa (RL)",
+      "label": "Control de regularización (inverso) en Regresión Logística",
       "model": "rl",
       "group": "rl",
       "default": 1.0,
       "type": "number",
-      "meaning": "Controla de forma inversa la regularización L2 en Regresión Logística.",
-      "up": "Un C mayor reduce la regularización y permite coeficientes más grandes.",
-      "down": "Un C menor refuerza la regularización y restringe el tamaño de los coeficientes.",
+      "meaning": "Controla qué tan libre es el modelo para darle pesos grandes a ciertas palabras. Funciona al revés de alpha: un C más pequeño frena más al modelo (más regularización); un C más grande lo deja ajustarse más a los datos de entrenamiento.",
+      "up": "Si subes C (por ejemplo a 5 o 10), el modelo se ajusta más fuerte al entrenamiento, pero puede memorizar ruido.",
+      "down": "Si bajas C (por ejemplo a 0,1), frenas más los pesos para evitar sobreajuste, aunque si es muy pequeño el modelo queda demasiado simple.",
       "where": {
         "code_file": "rl",
         "start": 87,
         "end": 94
       },
-      "say": "En Regresión Logística, C=1,0 equilibra el ajuste; bajarlo aumenta la regularización, al revés que alpha en MLP.",
+      "say": "C=1,0 es el punto equilibrado en Regresión Logística. Recuerda que funciona al revés que alpha en el MLP: menor C significa más freno al sobreajuste.",
       "editable": true,
       "min": 0.01,
       "max": 20,
@@ -174,20 +196,20 @@
     },
     {
       "key": "class_weight",
-      "label": "Peso de las clases (RL)",
+      "label": "Peso equilibrado entre las tres clases",
       "model": "rl",
       "group": "rl",
       "default": "balanced",
       "type": "select",
-      "meaning": "Asigna pesos inversamente proporcionales a la frecuencia de cada clase durante fit.",
-      "up": "balanced mejora la recuperación de negative (0) y neutral (1) y reduce errores graves negativo hacia positivo.",
-      "down": "None trata todas las observaciones igual, favoreciendo a la clase mayoritaria positive (2).",
+      "meaning": "Como más de la mitad del dataset es Positivo (52,3 %), si no hacemos nada el modelo tiende a favorecer esa clase. Con 'balanced', equivocarse en una reseña Negativa o Neutral cuesta más durante el entrenamiento, obligando al modelo a prestarles atención.",
+      "up": "Con 'balanced', mejora el equilibrio entre las tres clases (mayor F1 macro) y se reducen a la mitad los errores graves de Negativo hacia Positivo.",
+      "down": "Con None, todas las reseñas pesan igual y el modelo favorece a la clase mayoritaria (Positivo) descuidando Neutral.",
       "where": {
         "code_file": "rl",
         "start": 87,
         "end": 94
       },
-      "say": "balanced no crea datos sintéticos; compensa el desbalance de clases dentro de la función de pérdida.",
+      "say": "class_weight='balanced' compensa matemáticamente que haya más reseñas positivas sin inventar datos falsos.",
       "editable": true,
       "options": [
         "balanced",
@@ -195,29 +217,71 @@
       ]
     },
     {
-      "key": "max_iter",
-      "label": "Máximo de iteraciones (RL)",
+      "key": "solver",
+      "label": "Algoritmo optimizador de Regresión Logística (lbfgs)",
       "model": "rl",
       "group": "rl",
-      "default": 1000,
-      "type": "integer",
-      "meaning": "Límite de iteraciones para que el optimizador lbfgs converja.",
-      "up": "Da más margen de convergencia si apareciera ConvergenceWarning.",
-      "down": "Un límite demasiado bajo puede detener el ajuste antes de converger.",
+      "default": "lbfgs",
+      "type": "select",
+      "meaning": "El 'solver' es el motor matemático encargado de buscar los mejores pesos para las 5 000 palabras. L-BFGS (Limited-memory BFGS) es un método numérico rápido y preciso para problemas multiclase con matrices TF-IDF medianas como la nuestra.",
+      "up": "Cambiar a otros solvers como 'saga' suele ser útil solo para datasets gigantescos; en 3 998 filas 'lbfgs' converge en menos de un segundo.",
+      "down": "Mantener 'lbfgs' garantiza convergencia limpia y resultados reproducibles sobre las 3 clases (0, 1 y 2).",
       "where": {
         "code_file": "rl",
         "start": 87,
         "end": 94
       },
-      "say": "max_iter=1000 es el tope de lbfgs y no equivale a las épocas del MLP.",
+      "say": "Usamos solver='lbfgs' porque es el optimizador estándar y eficiente de scikit-learn para encontrar los pesos óptimos de Regresión Logística multiclase.",
+      "editable": false,
+      "options": [
+        "lbfgs"
+      ]
+    },
+    {
+      "key": "max_iter",
+      "label": "Máximo de pasos del optimizador (RL)",
+      "model": "rl",
+      "group": "rl",
+      "default": 1000,
+      "type": "integer",
+      "meaning": "Es el límite máximo de pasos que le damos al algoritmo lbfgs para terminar de ajustar los pesos. En nuestro dataset converge mucho antes de llegar a 1 000, así que este tope simplemente evita que se corte antes de tiempo.",
+      "up": "Subirlo solo da más margen si en otro dataset más complejo apareciera un aviso de falta de convergencia.",
+      "down": "Bajarlo demasiado (por ejemplo a 20) cortaría el entrenamiento a medias antes de encontrar buenos pesos.",
+      "where": {
+        "code_file": "rl",
+        "start": 87,
+        "end": 94
+      },
+      "say": "max_iter=1000 le da margen suficiente a lbfgs para converger por completo; no es lo mismo que las épocas del MLP.",
       "editable": true,
       "min": 10,
       "max": 2000,
       "step": 10
     },
     {
+      "key": "random_state (RL)",
+      "label": "Semilla de reproducibilidad en Regresión Logística",
+      "model": "rl",
+      "group": "rl",
+      "default": 42,
+      "type": "integer",
+      "meaning": "Fija el generador interno de números aleatorios en el valor SEED (42) para que, si otra persona ejecuta el Notebook 01 en otra computadora, obtenga exactamente las mismas métricas.",
+      "up": "Cambiar el número (por ejemplo a 7 o 99) solo cambia la secuencia aleatoria inicial sin mejorar por sí mismo el modelo.",
+      "down": "Dejarlo fijo en 42 permite verificar y defender nuestras tablas sin variaciones inesperadas.",
+      "where": {
+        "code_file": "rl",
+        "start": 87,
+        "end": 94
+      },
+      "say": "Fijamos random_state=42 en Regresión Logística para asegurar que los resultados sean siempre reproducibles.",
+      "editable": false,
+      "min": 0,
+      "max": 10000,
+      "step": 1
+    },
+    {
       "key": "hidden_layer_sizes",
-      "label": "Capas ocultas y neuronas (MLP)",
+      "label": "Capas ocultas y neuronas de la red (MLP)",
       "model": "mlp",
       "group": "mlp",
       "default": [
@@ -225,15 +289,15 @@
         16
       ],
       "type": "select",
-      "meaning": "Define dos capas ocultas de 32 y 16 neuronas. Se redujo desde (64, 32) para frenar el sobreajuste sobre 3 398 filas.",
-      "up": "Más neuronas aumentan la capacidad y el número de pesos, elevando el riesgo de sobreajuste con 5 000 entradas.",
-      "down": "Menos neuronas simplifican la red y reducen sobreajuste, aunque con muy pocas puede subajustar.",
+      "meaning": "Define la estructura interna de la red neuronal: dos capas ocultas, la primera con 32 neuronas y la segunda con 16. Cada neurona combina señales de las 5 000 palabras TF-IDF para detectar patrones de sentimiento. La redujimos desde (64, 32) porque con tantas neuronas memorizaba demasiado rápido.",
+      "up": "Poner más neuronas, como (64, 32) o (128, 64), crea muchos más pesos que ajustar y hace que la red sobreajuste con nuestras 3 398 reseñas.",
+      "down": "Poner menos neuronas simplifica aún más la red y frena el sobreajuste, aunque con muy pocas podría perder capacidad de aprendizaje.",
       "where": {
         "code_file": "mlp",
         "start": 92,
         "end": 102
       },
-      "say": "Elegimos dos capas ocultas de 32 y 16 neuronas para controlar la capacidad de la red y evitar que memorice el entrenamiento.",
+      "say": "Usamos dos capas ocultas de 32 y 16 neuronas: suficiente para aprender patrones no lineales pero lo bastante compacta para no memorizar el entrenamiento.",
       "editable": true,
       "options": [
         [
@@ -254,21 +318,66 @@
       ]
     },
     {
-      "key": "alpha",
-      "label": "Regularización L2 (MLP)",
+      "key": "activation",
+      "label": "Función de activación ReLU (MLP)",
       "model": "mlp",
       "group": "mlp",
-      "default": 0.4,
-      "type": "number",
-      "meaning": "Penaliza pesos grandes en la red neuronal. Subirlo de 0,01 a 0,4 eliminó el rebote de pérdida en validación.",
-      "up": "Aumenta la penalización L2; si se excede (por ejemplo >= 1,5), la red puede subajustar hacia la clase mayoritaria.",
-      "down": "Bajarlo demasiado (como 0,01) provoca sobreajuste rápido en pocas épocas.",
+      "default": "relu",
+      "type": "select",
+      "meaning": "Es la regla matemática que aplica cada neurona a su resultado antes de pasarlo a la siguiente capa. ReLU (Rectified Linear Unit) es muy sencilla: si el número calculado es positivo lo deja pasar igual; si es negativo lo convierte en 0. Gracias a esto la red aprende relaciones no lineales (más allá de una simple línea recta) y entrena rápido.",
+      "up": "Otras activaciones como 'tanh' o 'logistic' (sigmoide) comprimen los números entre límites fijos y suelen entrenar más lento en redes con varias capas.",
+      "down": "ReLU es el estándar actual en aprendizaje profundo porque evita que el aprendizaje se estanque y funciona muy bien con texto TF-IDF.",
       "where": {
         "code_file": "mlp",
         "start": 92,
         "end": 102
       },
-      "say": "alpha=0,4 fue el ajuste clave que estabilizó la pérdida de validación hasta 0,6324 sin rebote.",
+      "say": "activation='relu' es la regla de cada neurona: deja pasar valores positivos y vuelve cero los negativos, permitiendo que la red aprenda relaciones no lineales con rapidez.",
+      "editable": false,
+      "options": [
+        "relu",
+        "tanh",
+        "logistic"
+      ]
+    },
+    {
+      "key": "solver (MLP)",
+      "label": "Optimizador Adam de la red neuronal",
+      "model": "mlp",
+      "group": "mlp",
+      "default": "adam",
+      "type": "select",
+      "meaning": "Adam (Adaptive Moment Estimation) es el algoritmo que va corrigiendo los pesos de la red neuronal después de cada lote de 64 reseñas. A diferencia de dar siempre pasos del mismo tamaño, Adam ajusta automáticamente el ritmo de cada peso según cómo viene cambiando el error, por eso converge de forma estable.",
+      "up": "Usar 'sgd' (descenso de gradiente simple) requiere calibrar manualmente muchos detalles y suele tardar más épocas en estabilizarse.",
+      "down": "Adam es el optimizador más usado en Deep Learning para lotes pequeños porque combina rapidez y estabilidad.",
+      "where": {
+        "code_file": "mlp",
+        "start": 92,
+        "end": 102
+      },
+      "say": "Usamos solver='adam' porque adapta automáticamente el tamaño de actualización de cada peso en cada lote de 64 reseñas, logrando una convergencia estable.",
+      "editable": false,
+      "options": [
+        "adam",
+        "sgd"
+      ]
+    },
+    {
+      "key": "alpha",
+      "label": "Regularización L2 (freno al sobreajuste en MLP)",
+      "model": "mlp",
+      "group": "mlp",
+      "default": 0.4,
+      "type": "number",
+      "meaning": "Es una penalización matemática que impide que los pesos de las neuronas crezcan demasiado. En términos simples, evita que la red 'se aprenda de memoria' palabras específicas de entrenamiento. Subirlo de 0,01 a 0,4 fue el cambio clave que eliminó el sobreajuste.",
+      "up": "Si lo subes demasiado (por ejemplo a 1,5 o más), frena tanto a la red que deja de aprender y predice casi todo como Positivo (subajuste).",
+      "down": "Si lo bajas demasiado (como 0,01 al inicio), la red memoriza el entrenamiento en pocas épocas y la pérdida de validación rebota hacia arriba.",
+      "where": {
+        "code_file": "mlp",
+        "start": 92,
+        "end": 102
+      },
+      "say": "alpha=0,4 aplica regularización L2 para que los pesos no crezcan sin control; ese ajuste hizo que la pérdida de validación bajara suavemente hasta 0,6324 sin rebotar.",
       "editable": true,
       "min": 0,
       "max": 2.0,
@@ -276,20 +385,20 @@
     },
     {
       "key": "learning_rate_init",
-      "label": "Tasa de aprendizaje inicial (MLP)",
+      "label": "Tasa de aprendizaje inicial (tamaño de paso)",
       "model": "mlp",
       "group": "mlp",
       "default": 0.0005,
       "type": "number",
-      "meaning": "Escala inicial de actualización de pesos para el optimizador Adam.",
-      "up": "Valores altos aceleran el descenso inicial pero favorecen oscilaciones y sobreajuste temprano.",
-      "down": "0,0005 permite un aprendizaje gradual y estable a lo largo de las 30 épocas.",
+      "meaning": "Controla qué tan grande es cada corrección que hace Adam sobre los pesos de la red. Imagina bajar una montaña hacia el menor error: un paso muy grande te hace pasarte y rebotar; un paso moderado (0,0005) te permite bajar con calma hasta el fondo.",
+      "up": "Si lo subes (por ejemplo a 0,005 o 0,01), la red cambia los pesos muy brusco, genera saltos en las curvas y sobreajusta antes.",
+      "down": "Si lo bajas demasiado (por ejemplo a 0,00001), la red aprende tan lento que en 30 épocas apenas avanza.",
       "where": {
         "code_file": "mlp",
         "start": 92,
         "end": 102
       },
-      "say": "Con learning_rate_init=0,0005 la red desciende de manera progresiva y converge sin saltos bruscos.",
+      "say": "Bajamos learning_rate_init a 0,0005 para que la red aprenda de forma gradual y estable a lo largo de las 30 épocas sin dar saltos bruscos.",
       "editable": true,
       "min": 1e-05,
       "max": 0.05,
@@ -297,41 +406,83 @@
     },
     {
       "key": "batch_size",
-      "label": "Tamaño de lote (MLP)",
+      "label": "Tamaño de lote de reseñas por actualización",
       "model": "mlp",
       "group": "mlp",
       "default": 64,
       "type": "integer",
-      "meaning": "Cantidad de reseñas procesadas antes de cada actualización de pesos (~54 lotes por época sobre 3 398 filas).",
-      "up": "Lotes mayores estabilizan el gradiente pero hacen menos actualizaciones por época.",
-      "down": "Lotes más pequeños generan actualizaciones más frecuentes y ruidosas.",
+      "meaning": "En lugar de esperar a leer las 3 398 reseñas para corregir los pesos una sola vez, la red las lee en paquetes (lotes) de 64 reseñas y actualiza los pesos tras cada paquete (~54 actualizaciones en cada época).",
+      "up": "Lotes más grandes (por ejemplo 256) hacen menos actualizaciones por época y un avance más lento pero suave.",
+      "down": "Lotes más pequeños (por ejemplo 16) actualizan más veces por época pero con más ruido entre paso y paso.",
       "where": {
         "code_file": "mlp",
         "start": 92,
         "end": 102
       },
-      "say": "batch_size=64 agrupa 64 reseñas por paso de actualización dentro de cada época.",
+      "say": "batch_size=64 significa que la red procesa bloques de 64 reseñas antes de ajustar sus pesos con Adam.",
       "editable": true,
       "min": 8,
       "max": 512,
       "step": 8
     },
     {
+      "key": "early_stopping",
+      "label": "Parada temprana automática interna (desactivada a propósito)",
+      "model": "mlp",
+      "group": "mlp",
+      "default": false,
+      "type": "boolean",
+      "meaning": "Le indica a MLPClassifier si debe crear su propia parada temprana oculta dentro de fit(). La dejamos en False a propósito porque en nuestro Notebook 02 controlamos nosotros mismos el ciclo con partial_fit, nuestra validación interna de 600 reseñas y nuestro propio guardado de la mejor época para poder graficar las curvas reales.",
+      "up": "Si se pusiera en True dentro de partial_fit, interferiría con nuestro bucle manual y no nos dejaría registrar exactamente las mismas 600 reseñas de validación en cada época.",
+      "down": "En False nos da control total y transparente sobre las 30 épocas y la selección de la época 29.",
+      "where": {
+        "code_file": "mlp",
+        "start": 92,
+        "end": 102
+      },
+      "say": "Dejamos early_stopping=False en MLPClassifier porque implementamos nuestra propia parada temprana transparente por épocas con partial_fit sobre 600 reseñas de validación.",
+      "editable": false,
+      "options": [
+        false
+      ]
+    },
+    {
+      "key": "random_state (MLP)",
+      "label": "Semilla de reproducibilidad en MLP",
+      "model": "mlp",
+      "group": "mlp",
+      "default": 42,
+      "type": "integer",
+      "meaning": "Fija los pesos iniciales aleatorios de las neuronas usando SEED (42). Como una red neuronal siempre arranca con pesos al azar, fijar esta semilla garantiza que cada ejecución parta del mismo punto.",
+      "up": "Otro número genera otros pesos iniciales y ligeras variaciones en los decimales finales.",
+      "down": "Mantener 42 asegura que la época 29 y las tablas del informe coincidan exactamente con el código.",
+      "where": {
+        "code_file": "mlp",
+        "start": 92,
+        "end": 102
+      },
+      "say": "random_state=42 fija los pesos iniciales de la red neuronal para que el entrenamiento sea reproducible.",
+      "editable": false,
+      "min": 0,
+      "max": 10000,
+      "step": 1
+    },
+    {
       "key": "MLP_MAX_EPOCAS",
-      "label": "Máximo de épocas (MLP)",
+      "label": "Máximo de épocas (vueltas completas)",
       "model": "mlp_manual",
       "group": "mlp_manual",
       "default": 30,
       "type": "integer",
-      "meaning": "Límite de pasadas completas sobre las 3 398 reseñas de ajuste interno mediante partial_fit.",
-      "up": "Permite continuar entrenando si la pérdida de validación sigue mejorando.",
-      "down": "Limitarlo demasiado pronto impide que la red alcance su punto óptimo de validación.",
+      "meaning": "Define el máximo de veces completas que la red recorre las 3 398 reseñas de ajuste interno. En cada época medimos Accuracy y Log-loss en entrenamiento y validación para construir las gráficas.",
+      "up": "Subirlo permite seguir entrenando si la pérdida de validación todavía estuviera bajando.",
+      "down": "Bajarlo demasiado (por ejemplo a 5) cortaría el entrenamiento cuando la red todavía está aprendiendo.",
       "where": {
         "code_file": "mlp",
         "start": 103,
         "end": 125
       },
-      "say": "En la corrida oficial se ejecutaron 30 épocas y la mejor pérdida de validación ocurrió en la época 29.",
+      "say": "Configuramos un máximo de 30 épocas y la mejor pérdida de validación (0,6324) se alcanzó en la época 29.",
       "editable": true,
       "min": 1,
       "max": 60,
@@ -339,20 +490,20 @@
     },
     {
       "key": "MLP_VAL_SIZE",
-      "label": "Fracción de validación interna",
+      "label": "Porcentaje de validación interna (solo sobre train)",
       "model": "mlp_manual",
       "group": "mlp_manual",
       "default": 0.15,
       "type": "number",
-      "meaning": "Reserva el 15 % del entrenamiento oficial (600 reseñas) de forma estratificada para vigilar la pérdida sin tocar test.",
-      "up": "Más validación deja menos ejemplos para ajustar los pesos de la red.",
-      "down": "Menos validación da una estimación más variable de la mejor época.",
+      "meaning": "Separa el 15 % del entrenamiento oficial (600 de las 3 998 reseñas) de forma estratificada (manteniendo la misma proporción de Negativo, Neutral y Positivo) para vigilar el error en cada época sin tocar jamás el conjunto de prueba (2 498).",
+      "up": "Subirlo da una validación más grande, pero deja menos reseñas para ajustar los pesos de la red.",
+      "down": "Bajarlo deja más datos para entrenar, pero la curva de validación se vuelve más inestable por tener pocos ejemplos.",
       "where": {
         "code_file": "mlp",
         "start": 103,
         "end": 111
       },
-      "say": "El 15 % se toma únicamente de las 3 998 reseñas de train (600 filas), dejando intactas las 2 498 de test.",
+      "say": "Tomamos 15 % solo del entrenamiento oficial (600 reseñas) como validación interna; así el 38,5 % de prueba (2 498) queda intacto.",
       "editable": true,
       "min": 0.05,
       "max": 0.35,
@@ -360,41 +511,62 @@
     },
     {
       "key": "MLP_PACIENCIA",
-      "label": "Paciencia de parada temprana",
+      "label": "Paciencia antes de detener el entrenamiento",
       "model": "mlp_manual",
       "group": "mlp_manual",
       "default": 5,
       "type": "integer",
-      "meaning": "Épocas consecutivas sin una mejora de al menos 0,0001 en val_loss antes de detener el bucle.",
-      "up": "Tolera más épocas sin mejora antes de parar.",
-      "down": "Detiene antes si la pérdida se estanca.",
+      "meaning": "Es la cantidad de épocas seguidas que esperamos sin ver una mejora real en la pérdida de validación antes de detener el entrenamiento. Aunque siga corriendo hasta cumplir la paciencia, siempre conservamos la copia de pesos de la mejor época.",
+      "up": "Más paciencia le da más oportunidades a la red si la pérdida se estanca temporalmente.",
+      "down": "Menos paciencia detiene el entrenamiento apenas la pérdida deja de mejorar.",
       "where": {
         "code_file": "mlp",
         "start": 103,
         "end": 146
       },
-      "say": "Con paciencia 5 y mejora mínima 0,0001 se conserva siempre la copia de pesos con menor log-loss de validación.",
+      "say": "Con paciencia de 5 épocas, si la pérdida de validación deja de mejorar durante 5 vueltas seguidas, el bucle se detiene y recupera la mejor copia de pesos.",
       "editable": true,
       "min": 1,
       "max": 15,
       "step": 1
     },
     {
+      "key": "MLP_MIN_DELTA",
+      "label": "Mejora mínima real en pérdida (min_delta)",
+      "model": "mlp_manual",
+      "group": "mlp_manual",
+      "default": 0.0001,
+      "type": "number",
+      "meaning": "En el código aparece como 1e-4 (0,0001). Exige que la pérdida de validación (log-loss) baje al menos 0,0001 respecto al mejor valor anterior para considerarla una mejora verdadera y reiniciar el contador de paciencia.",
+      "up": "Si se sube (por ejemplo a 0,01), solo acepta saltos grandes de mejora y detiene antes el entrenamiento.",
+      "down": "Si se baja a 0, cualquier cambio diminuto de decimales (como 0,000001) contaría como mejora aunque la curva ya esté plana.",
+      "where": {
+        "code_file": "mlp",
+        "start": 103,
+        "end": 146
+      },
+      "say": "MLP_MIN_DELTA=0,0001 (1e-4) evita que variaciones mínimas de decimales cuenten como mejora real al vigilar la pérdida de validación.",
+      "editable": false,
+      "min": 0.0,
+      "max": 0.05,
+      "step": 0.0001
+    },
+    {
       "key": "SEED",
-      "label": "Semilla global",
+      "label": "Semilla global compartida",
       "model": "global",
       "group": "global",
       "default": 42,
       "type": "integer",
-      "meaning": "Semilla compartida para partición estratificada interna, inicialización del MLP y permutación por época.",
-      "up": "Otro entero selecciona otra secuencia aleatoria sin mejorar por sí mismo el modelo.",
-      "down": "Mantener 42 asegura reproducibilidad al comparar configuraciones.",
+      "meaning": "Número entero único (42) usado en ambos cuadernos para que la división interna 85/15, la mezcla de filas en cada época y los pesos iniciales sean siempre los mismos al volver a ejecutar.",
+      "up": "Cambiarlo por otro número entero cambia el orden aleatorio del experimento, pero no hace mejor ni peor al algoritmo.",
+      "down": "Mantener SEED=42 en ambos notebooks asegura que cualquier revisor obtenga exactamente los mismos resultados del informe.",
       "where": {
         "code_file": "rl",
         "start": 29,
         "end": 30
       },
-      "say": "Usamos semilla 42 en ambos cuadernos para que los experimentos sean reproducibles.",
+      "say": "Usamos SEED=42 en los dos cuadernos para garantizar reproducibilidad total en las tablas y gráficas.",
       "editable": true,
       "min": 0,
       "max": 10000,

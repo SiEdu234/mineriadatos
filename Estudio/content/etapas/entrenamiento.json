@@ -44,18 +44,20 @@
       ]
     },
     {
-      "title": "Ejecutar 30 épocas y graficar solo Entrenamiento y Validación",
+      "title": "Ejecutar 30 épocas y saber explicar las curvas de Accuracy y Pérdida",
       "code_file": "mlp",
       "start": 121,
       "end": 155,
       "explain": [
-        "El ciclo ejecuta hasta 30 épocas con partial_fit, permutando el orden de las 3 398 filas en cada época con semilla reproducible (SEED + epoca).",
-        "En cada época se registran accuracy y log-loss únicamente para entrenamiento (3 398) y validación interna (600). Eliminamos la curva de test del gráfico de épocas porque test debe permanecer cerrado hasta la evaluación final.",
-        "La pérdida de validación desciende de forma progresiva desde 1,0619 (época 1) hasta 0,6324 (época 29) sin rebotar, y el accuracy de validación sube de 0,5500 hasta estabilizarse en 0,7167. Se conservan los pesos de la época 29."
+        "El ciclo ejecuta hasta 30 épocas con partial_fit. Una época significa que la red neuronal revisó una vez completa las 3 398 reseñas de ajuste interno y fue actualizando sus pesos en lotes de 64.",
+        "En la gráfica de la izquierda (Accuracy) el eje X son las épocas (1 a 30) y el eje Y es el porcentaje de aciertos (más arriba es mejor). Validación sube desde 0,5500 en la época 1 hasta estabilizarse en 0,7167 en la época 29.",
+        "En la gráfica de la derecha (Pérdida Log-loss) el eje Y mide qué tan equivocadas son las probabilidades que predice la red (más abajo es mejor; 0 sería cero error). Si hubiera sobreajuste, la línea naranja (validación) rebotaría hacia arriba en forma de U mientras la verde sigue bajando. En nuestro modelo final, validación baja suavemente desde 1,0619 hasta 0,6324 sin rebotar.",
+        "Solo aparecen dos líneas: Entrenamiento interno (3 398) y Validación interna (600). Las 2 498 reseñas de prueba (test) no se grafican aquí porque permanecen cerradas hasta el final."
       ],
-      "say": "El MLP corre 30 épocas con partial_fit mostrando solo dos curvas: entrenamiento y validación interna. La pérdida de validación baja de 1,0619 a 0,6324 sin rebotar y se guardan los pesos de la época 29.",
+      "say": "En las curvas del MLP el eje horizontal son las épocas. En accuracy buscamos que ambas líneas suban; en pérdida log-loss buscamos que ambas bajen y se estabilicen sin que validación vuelva a subir. Como la línea naranja de validación baja de 1,0619 a 0,6324 sin rebotar, demostramos que el modelo converge sin sobreajuste y elegimos la época 29 sin haber tocado el conjunto de prueba.",
       "notes": [
-        "El conjunto de prueba (2 498) solo se evalúa al final con los pesos de la época 29."
+        "El conjunto de prueba (2 498) solo se evalúa al final con los pesos guardados de la época 29.",
+        "Señal de sobreajuste: entrenamiento baja casi a 0 pero validación rebota hacia arriba. Señal de buena convergencia: validación baja y se queda plana en su mínimo."
       ]
     }
   ],
@@ -63,6 +65,10 @@
     {
       "q": "¿Cuál es exactamente la división de datos en entrenamiento, validación y prueba?",
       "a": "De las 6 496 reseñas limpias: 3 998 son entrenamiento oficial (61,5 %) y 2 498 son prueba oficial (38,5 %). En el MLP, el entrenamiento oficial se subdivide internamente en 3 398 de ajuste (52,3 % del total) y 600 de validación interna (9,2 % del total)."
+    },
+    {
+      "q": "¿Qué mide la curva de pérdida (Log-loss) y cómo se nota si hay sobreajuste?",
+      "a": "Log-loss mide qué tan equivocadas son las probabilidades del modelo: mientras más baja, mejor. Si hay sobreajuste, la línea de entrenamiento sigue bajando hacia 0 pero la de validación empieza a subir de nuevo (rebote). En nuestro MLP final, validación baja de 1,0619 a 0,6324 y se estabiliza sin rebotar."
     },
     {
       "q": "¿Por qué la gráfica de curvas del MLP ahora tiene solo dos líneas y no tres?",

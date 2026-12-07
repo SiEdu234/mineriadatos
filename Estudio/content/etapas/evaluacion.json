@@ -33,28 +33,31 @@
       "start": 258,
       "end": 277,
       "explain": [
-        "En la matriz de confusión de prueba, la diagonal muestra aciertos: Regresión Logística acierta 465 negativos, 322 neutrales y 1 020 positivos (1 807 / 2 498 = 0,7234).",
-        "MLP acierta 457 negativos, 212 neutrales y 1 159 positivos (1 828 / 2 498 = 0,7318; recall positivo de 88,3 %).",
-        "Sin embargo, MLP clasifica 94 reseñas negativas como positivas, más del doble que Regresión Logística (46 casos), y recupera menos reseñas neutrales (recall 39,4 % frente a 59,9 % de RL)."
+        "En la matriz de confusión 3x3 del documento, las filas representan la etiqueta real (Negativo 0, Neutral 1, Positivo 2) y las columnas la etiqueta que predijo el modelo.",
+        "La diagonal principal concentra los aciertos: Regresión Logística acierta 465 negativos, 322 neutrales y 1 020 positivos (1 807 de 2 498 = 72,34 %). MLP acierta 457 negativos, 212 neutrales y 1 159 positivos (1 828 de 2 498 = 73,18 %).",
+        "Fuera de la diagonal están los errores. El error más grave es clasificar una crítica negativa como positiva: Regresión Logística comete 46 de esos casos, mientras MLP comete 94 (más del doble), además de recuperar menos reseñas neutrales (212 frente a 322)."
       ],
-      "say": "En la matriz de confusión se ve que MLP acierta más reseñas positivas (1 159 frente a 1 020), pero comete más del doble de errores graves negativo hacia positivo (94 frente a 46) y recupera menos neutrales que Regresión Logística.",
+      "say": "En la matriz de confusión 3 por 3 las filas son el sentimiento real y las columnas el predicho. Aunque MLP acierta más reseñas positivas en la diagonal (1 159 frente a 1 020), comete más del doble de errores graves de negativo hacia positivo (94 frente a 46) y acierta menos neutrales que Regresión Logística.",
       "notes": [
-        "Para hablar de VP, FP, FN y VN en 3 clases se elige primero una clase objetivo y se agrupan las otras dos como resto (puedes practicarlo en el panel interactivo de abajo)."
+        "En el panel interactivo de abajo puedes hacer clic en cada celda de la matriz 3x3 para leer exactamente qué significa ese número."
       ]
     },
     {
-      "title": "Interpretar las curvas ROC One-vs-Rest en prueba",
+      "title": "Cómo explicar las curvas ROC (ejes, esquina superior izquierda, diagonal y AUC)",
       "code_file": "mlp",
       "start": 280,
       "end": 299,
       "explain": [
-        "Cada curva ROC compara una clase frente a las otras dos (One-vs-Rest) usando las probabilidades de predict_proba.",
-        "Ambos modelos discriminan muy bien los extremos: en negative (0) obtienen AUC 0,9105 (RL) y 0,9096 (MLP); en positive (2) alcanzan 0,9136 (RL) y 0,9145 (MLP).",
-        "Neutral (1) tiene menor AUC (0,7996 en RL y 0,8050 en MLP) debido a la ambigüedad de comentarios mixtos descrita en la Regla R6."
+        "Como tenemos 3 clases, graficamos una curva ROC por clase (One-vs-Rest: Negativo frente al resto, Neutral frente al resto y Positivo frente al resto) usando las probabilidades que entrega el modelo.",
+        "Eje horizontal (X): Tasa de Falsos Positivos (FPR), es decir, cuántas falsas alarmas comete el modelo. Más a la izquierda (cerca de 0) significa menos equivocaciones; moverse a la derecha significa aceptar más falsas alarmas.",
+        "Eje vertical (Y): Tasa de Verdaderos Positivos (TPR o Recall), es decir, qué porcentaje de las reseñas reales de esa clase logró detectar. Más arriba (cerca de 1) significa que atrapa más casos reales.",
+        "Posición ideal: mientras más se acerque la curva a la esquina superior izquierda (0, 1), mejor separa esa clase (muchos aciertos con muy pocas falsas alarmas). Si la curva se acerca a la diagonal punteada del centro (AUC = 0,50), el modelo estaría adivinando al azar.",
+        "En nuestros resultados de prueba, Negativo (~0,91) y Positivo (~0,91) se pegan muy bien a la esquina superior izquierda en ambos modelos, mientras Neutral (~0,80) queda algo más cerca de la diagonal por los comentarios mixtos de la Regla R6."
       ],
-      "say": "En las curvas ROC One-vs-Rest ambos modelos superan 0,90 de AUC en negativo y positivo, mientras neutral queda cerca de 0,80 por los comentarios mixtos de la Regla R6. No hace falta curva ROC de entrenamiento porque la generalización se evalúa en prueba.",
+      "say": "En la curva ROC, el eje X mide las falsas alarmas y el eje Y mide las detecciones reales. Mientras más pegada esté la curva a la esquina superior izquierda, mejor distingue el modelo esa clase; la línea diagonal punteada significa adivinar al azar (0,50). En nuestro proyecto, negativo y positivo superan 0,90 de AUC en ambos modelos, mientras neutral queda cerca de 0,80 por la ambigüedad de la Regla R6.",
       "notes": [
-        "AUC mide separación de probabilidades en todos los umbrales; no equivale al accuracy."
+        "AUC es el área bajo la curva (entre 0 y 1) y resume todo el recorrido de la línea; recuerda que AUC NO es lo mismo que Accuracy.",
+        "No hace falta curva ROC de entrenamiento porque la generalización se evalúa en prueba (en entrenamiento basta el AUC macro de la tabla)."
       ]
     }
   ],
@@ -64,12 +67,16 @@
       "a": "Regresión Logística obtuvo el mayor F1 macro en prueba (0,6889 frente a 0,6664 del MLP), mejor recall macro (0,6978 frente a 0,6609) y redujo a la mitad los errores graves de clasificar una crítica negativa como positiva (46 frente a 94)."
     },
     {
-      "q": "¿Por qué la clase neutral tiene el F1 más bajo en ambos algoritmos?",
+      "q": "¿Cómo se interpreta una curva ROC: qué significa cada eje y qué es mejor?",
+      "a": "El eje X (horizontal) mide la tasa de falsos positivos (falsas alarmas) y el eje Y (vertical) mide la tasa de verdaderos positivos (casos reales detectados). Mientras más se acerque la curva a la esquina superior izquierda (0, 1), mejor es el modelo; si se acerca a la diagonal punteada (0,50), equivale a adivinar al azar."
+    },
+    {
+      "q": "¿Por qué la clase neutral tiene el F1 y el AUC más bajos en ambos algoritmos?",
       "a": "Porque según la Regla R6 de EduRABSA, neutral incluye tanto sentimientos débiles como reseñas mixtas con elogios y críticas simultáneas, algo difícil de separar usando solo frecuencias TF-IDF."
     },
     {
       "q": "¿Hace falta incluir curva ROC de entrenamiento?",
-      "a": "No. Las curvas ROC y la matriz de confusión se reportan sobre prueba (test) para evaluar generalización en datos no vistos; para entrenamiento ya se reporta el AUC macro en la Tabla 5 (0,9820 y 0,9765)."
+      "a": "No. Las curvas ROC y la matriz de confusión se reportan sobre prueba (test) para evaluar generalización en datos no vistos; para entrenamiento ya se reporta el AUC macro en la tabla comparativa (0,9820 y 0,9765)."
     }
   ],
   "figures": [
