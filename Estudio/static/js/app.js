@@ -344,6 +344,24 @@ function renderGuion() {
         })
         .join("");
 
+      const colabPasosHTML = (sec.colab_pasos || [])
+        .map(
+          (cp) => `
+        <div class="colab-step-card">
+          <div class="code-panel">
+            <div class="code-header">
+              <span>${esc(cp.celda)}</span>
+            </div>
+            <pre class="code-block colab-code-plain"><code>${(cp.codigo || []).map((line) => esc(line)).join("\n")}</code></pre>
+          </div>
+          <div class="colab-step-say">
+            ${(cp.decir || []).map((p) => `<p>${annotateTerms(p, terms)}</p>`).join("")}
+          </div>
+        </div>
+      `
+        )
+        .join("");
+
       return `
       <article class="guion-section" id="guion-bloque-${sec.orden}">
         <header class="guion-head">
@@ -360,6 +378,7 @@ function renderGuion() {
           ${sec.guion.map((p) => `<p>${annotateTerms(p, terms)}</p>`).join("")}
         </div>
 
+        ${colabPasosHTML ? `<div class="colab-steps-stack">${colabPasosHTML}</div>` : ""}
         ${tablesHTML}
         ${figsHTML ? `<div class="guion-figs">${figsHTML}</div>` : ""}
         ${codeBlocksHTML ? `<div class="guion-code-stack">${codeBlocksHTML}</div>` : ""}
