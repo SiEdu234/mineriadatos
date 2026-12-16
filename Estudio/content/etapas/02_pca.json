@@ -1,0 +1,83 @@
+{
+  "id": "pca",
+  "title": "Algoritmo PCA (reducción de dimensionalidad)",
+  "subtitle": "Cómo resumimos 18 variables conductuales correlacionadas en 4 componentes ortogonales reteniendo 76.43% de la varianza",
+  "phase": "Bloque 2 · Modelado PCA",
+  "inputs": [
+    "Matriz de 3,000 estudiantes x 18 variables conductuales limpias.",
+    "Variables en escalas muy distintas (conteos de cientos de problemas frente a porcentajes entre 0 y 1)."
+  ],
+  "outputs": [
+    "Espacio reducido de 4 componentes principales (PC1 a PC4) con autovalor >= 1.0 (criterio de Kaiser).",
+    "76.43% de varianza total retenida y eliminación de redundancia entre variables correlacionadas."
+  ],
+  "steps": [
+    {
+      "title": "Estandarizar con StandardScaler y ajustar PCA completo",
+      "code_file": "pca",
+      "start": 42,
+      "end": 65,
+      "explain": [
+        "Antes de calcular PCA transformamos las 18 columnas con StandardScaler (media 0 y desviación estándar 1). Si omitiéramos este paso, action_problem_started dominaría artificialmente la varianza por tener valores grandes mientras notfinish_percent (de 0 a 1) quedaría invisible.",
+        "Ajustamos PCA(random_state=42) con todas las 18 componentes para inspeccionar el espectro completo de autovalores y varianza explicada acumulada.",
+        "Cuatro componentes superan el umbral de Kaiser (autovalor >= 1.0): PC1 (9.5483, 53.03%), PC2 (2.0445, 11.35%), PC3 (1.1281, 6.26%) y PC4 (1.0407, 5.78%). En conjunto explican el 76.43% de toda la información."
+      ],
+      "say": "Estandarizamos las 18 variables con StandardScaler para que todas pesen igual. Al aplicar PCA, exactamente cuatro componentes superan el criterio de Kaiser con autovalor mayor o igual a uno, reteniendo el 76.43% de la varianza total.",
+      "notes": [
+        "¿Qué es un autovalor (λ)? Mide cuántas variables originales equivale a resumir un componente. Si λ >= 1.0 (criterio de Kaiser), ese componente aporta más información que una variable sola. PC5 cae a 0.8792 (< 1.0), por eso cortamos exactamente en 4 componentes.",
+        "¿Qué significa 'ortogonal'? Que los 4 nuevos ejes (PC1 a PC4) no están correlacionados entre sí (correlación = 0), eliminando la colinealidad antes del clustering."
+      ]
+    },
+    {
+      "title": "Interpretar qué significa cada componente en el aula",
+      "code_file": "pca",
+      "start": 67,
+      "end": 80,
+      "explain": [
+        "Un componente principal no es una caja negra: las cargas (loadings) indican qué variables originales pesan más en cada eje.",
+        "PC1 (53.03%) concentra el volumen general de actividad: problemas iniciados, finalizados, respuestas correctas e incorrectas y tareas iniciadas tienen todas cargas positivas altas.",
+        "PC2 (11.35%) separa la forma de pedir soporte: opone estudiantes que solicitan explicaciones y pistas frente a quienes practican con menos uso de ayuda guiada. PC4 (5.78%) captura directamente notfinish_percent (abandono parcial)."
+      ],
+      "say": "En las cargas de PCA vemos que PC1 representa el volumen general de práctica del estudiante (53% de la varianza), mientras que PC2 refleja la intensidad con la que solicita explicaciones y tutoría. PC4 resume el porcentaje de tareas sin terminar.",
+      "notes": [
+        "Puedes demostrar en vivo en el Laboratorio qué ocurre si se quita StandardScaler: PC1 se infla artificialmente."
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "file": "pca_varianza_explicada.png",
+      "caption": "Figura 2. Varianza explicada individual y acumulada (gráfico de sedimentación) y autovalores de Kaiser.",
+      "explain": [
+        "Panel izquierdo: las barras azules muestran la varianza individual de cada componente (PC1 destaca con 53.03%) y la curva roja muestra el acumulado, que alcanza 76.43% en PC4 y cruza el umbral de 80% en PC5 (81.31%).",
+        "Panel derecho: los puntos sobre la línea roja horizontal (autovalor = 1.0) identifican visualmente las 4 componentes que cumplen el criterio de Kaiser."
+      ]
+    },
+    {
+      "file": "pca_biplot_cargas.png",
+      "caption": "Figura 3. Proyección de los 3,000 estudiantes en PC1-PC2 y cargas de las variables más influyentes.",
+      "explain": [
+        "Panel izquierdo: cada punto es un estudiante proyectado en los dos primeros ejes (64.38% de varianza); hacia la derecha aumenta el volumen de práctica y hacia arriba cambia el patrón de solicitud de ayuda.",
+        "Panel derecho: barras horizontales comparando las cargas exactas en PC1 (azul) y PC2 (naranja) para las variables de mayor peso, evitando superposición de textos."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Por qué eligieron exactamente 4 componentes y no 2 o 5?",
+      "a": "Porque aplicamos el criterio de Kaiser (autovalor >= 1.0). Solo PC1 a PC4 cumplen esa condición (autovalores 9.55, 2.04, 1.13 y 1.04) reteniendo 76.43%. PC5 cae a 0.8792, por debajo de 1.0."
+    },
+    {
+      "q": "¿Qué es una carga factorial (loading) en palabras sencillas?",
+      "a": "Es el peso (entre -1 y +1) que indica cuánto contribuye cada variable original a construir un componente. Por ejemplo, en PC1 las cargas más altas son action_problem_started (0.316) y action_problem_finished (0.316), lo que nos permite nombrarlo 'volumen de actividad'."
+    },
+    {
+      "q": "¿Qué pasaría si ejecutaran PCA sin StandardScaler?",
+      "a": "Las variables con rangos grandes como action_problem_started dominarían casi toda la varianza y porcentajes como notfinish_percent (0 a 1) quedarían ignorados."
+    },
+    {
+      "q": "¿Para qué sirve PCA antes de aplicar K-Means y Ward?",
+      "a": "Elimina la correlación redundante entre las 18 variables y reduce ruido, de modo que las distancias euclidianas del clustering reflejan diferencias conductuales reales."
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "id": "negocio_datos",
+  "title": "Negocio y preparación de datos",
+  "subtitle": "Cómo pasamos de 51,042 registros repetidos de ASSISTments a 3,000 perfiles estudiantiles limpios sin la columna score",
+  "phase": "Bloque 1 · Fases 1 y 2 CRISP-ML(Q)",
+  "inputs": [
+    "Archivo base ASSISTments (EDM Cup 2023): 51,042 filas x 727 columnas.",
+    "Variable score presente en el estudio supervisado original y 473 centinelas -1 en max_attempts."
+  ],
+  "outputs": [
+    "Dataset no supervisado consolidado: 3,000 estudiantes x 24 columnas (18 variables de modelo + 3 tasas derivadas), 0 nulos.",
+    "Copia visual en Excel (3 hojas) y respaldo comprimido .csv.gz de 6.72 MB."
+  ],
+  "steps": [
+    {
+      "title": "Retirar score y limpiar el centinela -1 en max_attempts",
+      "code_file": "prep",
+      "start": 98,
+      "end": 111,
+      "explain": [
+        "El archivo crudo viene de la competencia EDM Cup 2023 sobre la plataforma educativa ASSISTments. En el trabajo anterior se usaba para predecir la calificación score; ahora nuestro objetivo cambia a descubrir perfiles de comportamiento sin usar etiquetas.",
+        "La línea 107 elimina score antes de cualquier transformación. De las 727 columnas originales descartamos vectores de texto BERT y columnas de currículo para concentrarnos en las 18 variables numéricas que miden acciones reales del estudiante y ayudas disponibles.",
+        "En max_attempts detectamos 473 registros con el valor -1. Ese número no representa intentos negativos sino un valor ausente codificado por el sistema, así que lo reemplazamos por la mediana válida (3.0) para no distorsionar el escalado posterior."
+      ],
+      "say": "Partimos de 51,042 registros de ASSISTments. Como trabajamos con aprendizaje no supervisado, retiramos la columna score desde el inicio, seleccionamos las 18 variables conductuales y corregimos 473 códigos centinela -1 en max_attempts imputándolos con la mediana válida de 3.0.",
+      "notes": [
+        "La columna score nunca entra en PCA, Clustering ni Apriori.",
+        "El archivo comprimido assistments_rf_dataset.csv.gz reduce el tamaño de 153 MB a 6.72 MB (95.6% menos) sin perder una sola fila."
+      ]
+    },
+    {
+      "title": "Consolidar en dos niveles: unidad y luego estudiante",
+      "code_file": "prep",
+      "start": 113,
+      "end": 144,
+      "explain": [
+        "En el CSV crudo cada fila corresponde a un problema específico (problem_id) dentro de una prueba de unidad (unit_test_assignment_log_id). Una prueba de unidad es un examen o tarea completa de un tema de matemáticas en ASSISTments (por ejemplo, una evaluación de fracciones con 10 o 20 preguntas), y sus contadores totales aparecen repetidos en cada fila de pregunta.",
+        "Por eso ejecutamos dos agrupaciones sucesivas: primero por (student_id, unit_test_assignment_log_id) para obtener 4,666 pruebas de unidad únicas con igual peso (evitando que un examen largo pese más que uno corto), y luego por student_id para quedarnos con 3,000 estudiantes únicos.",
+        "Con el perfil consolidado calculamos 3 nuevas variables derivadas en lenguaje pedagógico: tasa_acierto = correctas / (correctas + incorrectas) mide precisión sin usar score; tasa_ayuda = (pistas + explicaciones + respuestas pedidas) / problemas iniciados mide dependencia del tutor; y tasa_finalizacion_tareas = tareas finalizadas / tareas iniciadas (acotada entre 0 y 1) mide cumplimiento. Estas 3 tasas NO entran a PCA ni a K-Means/Ward (para no introducir redundancia); se usan para interpretar los clústeres y construir Apriori."
+      ],
+      "say": "Consolidamos primero por prueba de unidad (4,666 pruebas) y después por estudiante (3,000 perfiles únicos). Eso evita que los exámenes largos sesguen el promedio y nos deja dentro del umbral de 10,000 observaciones para ejecutar el dendrograma jerárquico sin recortar registros.",
+      "notes": [
+        "3,000 estudiantes con 0 valores nulos y 0 duplicados verificados.",
+        "Usa el inspector de datos debajo para mostrar a la profesora la diferencia real entre el CSV crudo y el consolidado."
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "file": "diagrama_preparacion_datos.png",
+      "caption": "Figura 1. Reducción de registros por agregación en dos niveles y distribución de tasa de acierto y tareas inconclusas (N = 3,000).",
+      "explain": [
+        "Panel izquierdo (barras en escala logarítmica): muestra el embudo exacto desde 51,042 registros de problemas hasta 4,666 pruebas de unidad y finalmente 3,000 estudiantes únicos.",
+        "Panel central (histograma + curva KDE): muestra la distribución de tasa_acierto en los 3,000 estudiantes; la línea roja marca la mediana (0.69), confirmando variabilidad real sin concentración artificial en los extremos.",
+        "Panel derecho (histograma de notfinish_percent): muestra el porcentaje de tareas inconclusas (media = 0.21). El 40.6% termina todas sus tareas (0%), pero existe una cola derecha con alto abandono que motiva la segmentación."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Por qué eliminaron la columna score antes de modelar?",
+      "a": "Porque el trabajo es estrictamente no supervisado. Dejar score haría que los algoritmos separen aprobados y reprobados en vez de descubrir hábitos de estudio y uso de tutoría."
+    },
+    {
+      "q": "¿Por qué no agruparon directamente por student_id desde las 51,042 filas?",
+      "a": "Porque cada fila de un mismo examen de unidad repite los mismos totales de esa unidad. Agrupar directo inflaría el peso de los exámenes largos; al consolidar primero a 4,666 pruebas de unidad cada prueba pesa igual."
+    },
+    {
+      "q": "¿Qué es exactamente una 'prueba de unidad' (unit_test_assignment_log_id)?",
+      "a": "En ASSISTments, es una evaluación o tarea completa de un tema de matemáticas (por ejemplo, una prueba de unidad con 10 o 20 preguntas). Cada fila del CSV crudo es una pregunta individual que repite los totales de esa prueba; por eso primero consolidamos a 4,666 pruebas de unidad y después a 3,000 estudiantes."
+    },
+    {
+      "q": "¿Qué significan las 3 variables derivadas y por qué no entran a PCA ni a K-Means?",
+      "a": "tasa_acierto mide precisión (correctas sobre cerradas), tasa_ayuda mide dependencia del tutor (ayudas pedidas por problema iniciado) y tasa_finalizacion_tareas mide cumplimiento (tareas finalizadas sobre iniciadas). No entran a PCA ni a K-Means porque son combinaciones de las 18 variables base y añadirían redundancia; se usan para describir perfiles y crear ítems de Apriori."
+    },
+    {
+      "q": "¿Qué significaba el valor -1 en max_attempts y cómo lo trataron?",
+      "a": "Era un valor centinela para datos faltantes presente en 473 filas. Lo imputamos con la mediana válida (3.0) para no distorsionar la media ni la desviación estándar en StandardScaler."
+    }
+  ]
+}

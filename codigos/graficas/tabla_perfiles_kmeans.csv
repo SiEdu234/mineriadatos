@@ -1,0 +1,4 @@
+cluster_kmeans,N_Estudiantes,Porcentaje_Pct,action_assignment_started,action_problem_finished,action_correct_response,action_wrong_response,action_hint_requested,action_answer_requested,notfinish_percent,tasa_acierto,tasa_ayuda
+0,1998,66.6,5.769,33.45,23.746,11.466,0.562,4.221,0.26,0.66,0.159
+1,817,27.23,18.627,164.536,117.186,49.35,2.104,17.74,0.125,0.708,0.137
+2,185,6.17,36.094,408.143,301.784,129.819,4.086,57.415,0.103,0.702,0.163

@@ -1,0 +1,101 @@
+{
+  "id": "clustering",
+  "title": "Clustering jerárquico (Ward) y particional (K-Means)",
+  "subtitle": "Cómo segmentamos a los 3,000 estudiantes en 3 perfiles conductuales validando estabilidad entre ambos algoritmos",
+  "phase": "Bloque 3 · Modelado Clustering",
+  "inputs": [
+    "Coordenadas de los 3,000 estudiantes en las 4 componentes principales (PC1 a PC4).",
+    "Rango evaluado k = 2 hasta k = 8 para método del codo y coeficiente de Silhouette."
+  ],
+  "outputs": [
+    "3 perfiles conductuales claros: C0 Baja participación (66.6%), C1 Actividad moderada (27.2%) y C2 Alta intensidad con ayuda (6.2%).",
+    "Métricas validadas: K-Means Silhouette 0.4342 (CH 2,062.80) y Ward Silhouette 0.4691 (corte d = 91.2)."
+  ],
+  "steps": [
+    {
+      "title": "Evaluar k de 2 a 8 con el método del codo y Silhouette",
+      "code_file": "clust",
+      "start": 51,
+      "end": 75,
+      "explain": [
+        "Sobre las 4 componentes PCA probamos K-Means desde k = 2 hasta k = 8 usando inicialización k-means++ y 20 reinicios por cada valor de k para evitar soluciones inestables.",
+        "En cada k registramos 4 métricas internas: Inercia o SSE (distancia total al centroide; más baja = grupos más compactos), Silhouette (qué tan bien separado está cada punto de otros grupos; de -1 a +1, más alto = mejor), Davies-Bouldin (similitud entre grupos vecinos; más bajo y < 1 = mejor) y Calinski-Harabasz (separación entre grupos vs. dispersión interna; más alto = mejor).",
+        "La caída más fuerte de SSE ocurre entre k = 2 (22,519.20) y k = 3 (17,365.88); a partir de k = 4 se aplana y en k = 5 el Silhouette cae bruscamente a 0.3292. Elegimos k = 3 porque supera a k = 4 en Calinski-Harabasz (2,062.80 vs. 2,040.48), coincide con el corte principal del dendrograma de Ward y separa tres perfiles docentes claros sin fragmentar el grupo pequeño."
+      ],
+      "say": "Probamos K-Means de k = 2 a 8 sobre las 4 componentes PCA. El quiebre del codo en SSE entre k = 2 y k = 3, el mejor Calinski-Harabasz frente a k = 4 y la coincidencia con el dendrograma confirman que k = 3 es el punto óptimo.",
+      "notes": [
+        "En k = 3: SSE = 17,365.88, Silhouette = 0.4342, Davies-Bouldin = 0.9776, Calinski-Harabasz = 2,062.80."
+      ]
+    },
+    {
+      "title": "Validar la estructura con Clustering Jerárquico Ward",
+      "code_file": "clust",
+      "start": 77,
+      "end": 103,
+      "explain": [
+        "Para comprobar que los 3 grupos no dependen de un único algoritmo, ejecutamos agrupamiento jerárquico aglomerativo con enlace de Ward y distancia euclidiana sobre las mismas 4 componentes.",
+        "Como nuestro dataset tiene 3,000 estudiantes (muy por debajo del límite práctico de 10,000 para jerárquico), procesamos el conjunto completo sin submuestreo.",
+        "El dendrograma muestra un salto largo de distancia justo antes de las 3 ramas principales (corte en d = 91.2), logrando Silhouette = 0.4691 y Davies-Bouldin = 0.9786. Ambos métodos coinciden en una estructura de 3 perfiles."
+      ],
+      "say": "Contrastamos K-Means con Clustering Jerárquico Ward usando los 3,000 estudiantes completos. El dendrograma confirma un corte limpio en 3 ramas con distancia 91.2 y Silhouette de 0.4691.",
+      "notes": [
+        "Ward tiene Silhouette ligeramente mayor (0.4691 vs 0.4342), mientras K-Means logra mejor Calinski-Harabasz (2,062.80 vs 1,884.20) y permite asignar nuevos estudiantes en milisegundos mediante centroides."
+      ]
+    },
+    {
+      "title": "Interpretar los 3 perfiles conductuales de ASSISTments",
+      "code_file": "clust",
+      "start": 115,
+      "end": 132,
+      "explain": [
+        "Clúster 0 (1,998 estudiantes, 66.6%): baja participación y mayor riesgo de abandono. Finalizan en promedio 33.45 problemas, dejan 26.0% de tareas sin terminar y tienen la tasa de acierto más baja (0.660).",
+        "Clúster 1 (817 estudiantes, 27.2%): práctica equilibrada y constante. Finalizan 164.54 problemas, reducen el abandono a 12.5% y alcanzan la tasa de acierto más alta (0.708).",
+        "Clúster 2 (185 estudiantes, 6.2%): práctica intensiva con alta demanda de ayuda. Finalizan 408.14 problemas, piden la respuesta 57.42 veces en promedio y solo abandonan 10.3% de sus tareas, sosteniendo 0.702 de acierto."
+      ],
+      "say": "Los tres clústeres cuentan una historia clara: el Clúster 0 agrupa al 66.6% con baja práctica y 26% de abandono; el Clúster 1 al 27.2% con trabajo constante y mejor acierto; y el Clúster 2 al 6.2% que practica intensamente apoyándose mucho en ayudas del tutor.",
+      "notes": [
+        "Estos 3 centroides son exactamente los que usa el Dashboard para clasificar a un estudiante nuevo en tiempo real."
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "file": "clustering_codo_silhouette.png",
+      "caption": "Figura 4. Curva del método del codo (SSE) y coeficiente de Silhouette para k = 2..8.",
+      "explain": [
+        "Panel izquierdo: la inercia SSE cae abruptamente de k = 2 (22,519.20) a k = 3 (17,365.88) y luego se aplana, marcando el codo en k = 3.",
+        "Panel derecho: el coeficiente de Silhouette se mantiene estable en k = 3 (0.434) y k = 4 (0.435) antes de caer bruscamente en k = 5 (0.329)."
+      ]
+    },
+    {
+      "file": "clustering_dendrograma.png",
+      "caption": "Figura 5. Dendrograma jerárquico con enlace Ward y línea de corte en d = 91.2.",
+      "explain": [
+        "Eje vertical: distancia de fusión de Ward (incremento de varianza al unir dos ramas). La línea horizontal punteada en d = 91.2 corta exactamente 3 ramas largas y bien diferenciadas.",
+        "Se muestra truncado a los últimos 30 nodos fusionados para que las ramas principales sean legibles sin perder las 3,000 observaciones del cálculo."
+      ]
+    },
+    {
+      "file": "clustering_perfiles_kmeans.png",
+      "caption": "Figura 6. Comparación de indicadores clave y proyección PC1-PC2 de los 3 clústeres K-Means.",
+      "explain": [
+        "Panel izquierdo: ubica cada clúster sobre el plano PC1-PC2 con sus centroides marcados en X negra, mostrando una separación limpia de izquierda (C0) a derecha (C2).",
+        "Panel derecho: gráfico de barras normalizado (0 a 1) que compara 6 indicadores clave; C2 lidera en práctica y solicitudes de respuesta, mientras C0 lidera únicamente en porcentaje de tareas sin finalizar."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Por qué no escogieron k = 2 si tenía un Silhouette más alto (0.5574)?",
+      "a": "Porque k = 2 reduce a los 3,000 estudiantes a una división binaria gruesa, fusionando a los estudiantes constantes (C1) con los de práctica intensiva y alta dependencia de respuestas (C2). En k = 3 el codo de SSE y el dendrograma de Ward respaldan los tres perfiles."
+    },
+    {
+      "q": "¿Por qué eligieron k = 3 y no k = 4 si k = 4 tiene mejor Davies-Bouldin (0.8237)?",
+      "a": "Aunque k = 4 baja un poco Davies-Bouldin (0.8237 vs. 0.9776) y tiene un Silhouette casi idéntico (0.4346 vs. 0.4342), k = 3 obtiene mayor Calinski-Harabasz (2,062.80 vs. 2,040.48), coincide exactamente con el corte principal del dendrograma de Ward (d = 91.2) y evita fragmentar el grupo pequeño de alta práctica."
+    },
+    {
+      "q": "¿Cuál es la diferencia práctica entre Ward y K-Means para el despliegue?",
+      "a": "Ward sirve para auditar la estructura jerárquica en lotes cerrados, pero no genera centroides directos para nuevos datos. K-Means guarda 3 centroides en el espacio PCA y permite asignar un estudiante nuevo en menos de 100 ms."
+    }
+  ]
+}

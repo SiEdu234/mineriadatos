@@ -1,0 +1,136 @@
+{
+  "parameters": [
+    {
+      "model": "prep",
+      "key": "drop(columns=['score'])",
+      "default": "Retirada al inicio",
+      "label": "Eliminación de la calificación del examen",
+      "meaning": "Borra la variable objetivo del estudio predictivo original antes de cualquier cálculo. Así ningún algoritmo usa la nota final como pista.",
+      "up": "Si se dejara score dentro de la matriz, el clustering separaría simplemente aprobados contra reprobados en lugar de hábitos de estudio.",
+      "down": "Mantenerla fuera garantiza aprendizaje no supervisado limpio.",
+      "where": { "code_file": "prep", "start": 106, "end": 110 },
+      "say": "Eliminamos score desde la primera línea de preparación porque aquí no queremos predecir calificaciones, sino descubrir patrones reales de conducta."
+    },
+    {
+      "model": "prep",
+      "key": "max_attempts < 0 -> mediana (3.0)",
+      "default": "3.0 (473 imputados)",
+      "label": "Imputación del código centinela -1",
+      "meaning": "En ASSISTments el valor -1 en max_attempts significa que el campo no fue registrado, no un intento negativo. Se reemplaza por la mediana válida de 3.0.",
+      "up": "Si se deja el -1 sin corregir, distorsiona la media y la desviación estándar cuando StandardScaler calcula los puntajes Z.",
+      "down": "Usar la mediana en lugar de la media evita que unos pocos exámenes con muchos intentos inflen el valor imputado.",
+      "where": { "code_file": "prep", "start": 106, "end": 110 },
+      "say": "Detectamos 473 registros con -1 en max_attempts y los imputamos con la mediana válida de 3.0 para no sesgar el escalado."
+    },
+    {
+      "model": "prep",
+      "key": "groupby en 2 niveles",
+      "default": "51,042 -> 4,666 -> 3,000",
+      "label": "Consolidación unidad y luego estudiante",
+      "meaning": "Primero promedia por pareja (student_id, unit_test_assignment_log_id) y después por student_id. Así cada examen de unidad pesa igual.",
+      "up": "Agrupar directo por student_id daría 30 veces más peso a un examen largo que a uno corto.",
+      "down": "Consolidar a 3,000 estudiantes únicos evita duplicidad y deja el tamaño dentro del umbral práctico para el dendrograma.",
+      "where": { "code_file": "prep", "start": 113, "end": 125 },
+      "say": "Agregamos en dos pasos para que los exámenes largos no dominen el promedio del estudiante y obtuvimos exactamente 3,000 perfiles únicos."
+    },
+    {
+      "model": "pca",
+      "key": "StandardScaler()",
+      "default": "media = 0, desv = 1",
+      "label": "Estandarización Z previa al PCA",
+      "meaning": "Lleva las 18 variables a la misma escala. Sin esto, action_problem_started (que llega a cientos) aplastaría a notfinish_percent (que va de 0 a 1).",
+      "up": "Puedes probar desactivarlo en el Laboratorio real: verás que PC1 se dispara artificialmente porque queda dominado por las columnas con números grandes.",
+      "down": "Con StandardScaler la matriz de covarianza equivale a la matriz de correlación y cada variable aporta una unidad de varianza.",
+      "where": { "code_file": "pca", "start": 46, "end": 50 },
+      "say": "Aplicamos StandardScaler antes de PCA porque mezclamos conteos de cientos de problemas con porcentajes entre 0 y 1."
+    },
+    {
+      "model": "pca",
+      "key": "n_components = 4 (Kaiser)",
+      "default": "4 PCs (76.43% varianza)",
+      "label": "Selección de componentes con autovalor >= 1",
+      "meaning": "El criterio de Kaiser conserva solo las componentes cuyo autovalor supera 1.0, es decir, las que explican más varianza que una variable original sola.",
+      "up": "Subir a 5 componentes suma apenas 4.88% extra (autovalor 0.878, menor que 1) y añade ruido al clustering.",
+      "down": "Bajar a 2 componentes pierde el 12% de información sobre abandono (PC4) y soporte de tutoría (PC3).",
+      "where": { "code_file": "clust", "start": 51, "end": 53 },
+      "say": "Con el criterio de Kaiser conservamos 4 componentes que capturan el 76.43% de la varianza total reduciendo el espacio de 18 a 4 dimensiones."
+    },
+    {
+      "model": "clust",
+      "key": "n_clusters (k)",
+      "default": "3 perfiles",
+      "label": "Número de grupos en K-Means y Ward",
+      "meaning": "Define cuántos perfiles conductuales se forman sobre las 4 componentes PCA. Se eligió k = 3 combinando el codo SSE, Silhouette y lectura pedagógica.",
+      "up": "Con k = 4 o 5 el Silhouette cae a 0.36 y 0.33, partiendo artificialmente el grupo medio en subgrupos solapados.",
+      "down": "Con k = 2 el Silhouette sube a 0.49 solo porque junta al grupo moderado con el intensivo, perdiendo el perfil de alta demanda de ayuda.",
+      "where": { "code_file": "clust", "start": 58, "end": 80 },
+      "say": "Aunque k = 2 tiene un Silhouette ligeramente mayor, el codo en SSE y el dendrograma muestran que k = 3 separa con claridad baja, media y alta intensidad."
+    },
+    {
+      "model": "clust",
+      "key": "init='k-means++' y n_init=20",
+      "default": "k-means++, 20 reinicios",
+      "label": "Inicialización inteligente y estabilidad",
+      "meaning": "k-means++ coloca los centroides iniciales bien separados entre sí, y n_init=20 repite el ajuste 20 veces quedándose con la menor SSE.",
+      "up": "Más reinicios aumentan ligeramente el tiempo de cómputo pero confirman que el mínimo encontrado es estable.",
+      "down": "Con inicialización aleatoria simple y n_init=1 el algoritmo puede quedar atrapado en particiones subóptimas.",
+      "where": { "code_file": "clust", "start": 78, "end": 80 },
+      "say": "Usamos k-means++ con 20 reinicios y semilla 42 para evitar centroides mal ubicados y garantizar resultados reproducibles."
+    },
+    {
+      "model": "clust",
+      "key": "linkage(method='ward', metric='euclidean')",
+      "default": "Ward + Euclidiana",
+      "label": "Enlace jerárquico de mínima varianza",
+      "meaning": "Fusiona en cada paso el par de grupos cuya unión provoca el menor incremento de varianza interna, produciendo ramas compactas.",
+      "up": "El método Ward requiere obligatoriamente distancia euclidiana y es viable aquí porque 3,000 estudiantes está por debajo del umbral de 10,000.",
+      "down": "Otros enlaces como single linkage generan efecto cadena y unen estudiantes muy distintos entre sí.",
+      "where": { "code_file": "clust", "start": 81, "end": 84 },
+      "say": "Aplicamos enlace Ward con distancia euclidiana para validar de forma independiente el corte de 3 grupos visto en K-Means."
+    },
+    {
+      "model": "apriori",
+      "key": "min_support = 0.10",
+      "default": "10% (300 estudiantes)",
+      "label": "Soporte mínimo de itemsets frecuentes",
+      "meaning": "Exige que un patrón conductual aparezca en al menos el 10% del estudiantado (300 alumnos) para considerarlo frecuente.",
+      "up": "Si sube a 0.25 se pierden patrones importantes de grupos minoritarios y quedan muy pocas reglas.",
+      "down": "Si baja a 0.05 aparecen decenas de combinaciones raras con poco valor operativo para el docente.",
+      "where": { "code_file": "apriori", "start": 146, "end": 150 },
+      "say": "Fijamos soporte mínimo de 0.10 para trabajar únicamente con hábitos presentes en al menos 300 estudiantes."
+    },
+    {
+      "model": "apriori",
+      "key": "min_confidence = 0.60",
+      "default": "60% de cumplimiento",
+      "label": "Confianza mínima de las reglas",
+      "meaning": "Mide la probabilidad condicional P(Y|X): de los estudiantes que cumplen el antecedente, al menos 6 de cada 10 deben cumplir también el consecuente.",
+      "up": "Subir a 0.80 deja únicamente las asociaciones más fuertes como Alta_Actividad => Usa_Resp_Abierta.",
+      "down": "Bajar de 0.50 produce reglas que se cumplen menos que lanzar una moneda.",
+      "where": { "code_file": "apriori", "start": 146, "end": 150 },
+      "say": "Exigimos al menos 0.60 de confianza para conservar reglas útiles en una alerta docente temprana."
+    },
+    {
+      "model": "apriori",
+      "key": "min_lift = 1.15",
+      "default": "1.15 (asociación positiva)",
+      "label": "Elevación mínima sobre el azar",
+      "meaning": "Compara la confianza real contra la frecuencia base del consecuente. Un lift mayor a 1 indica asociación real; 1.15 descarta coincidencias triviales.",
+      "up": "Con lift > 2.0 quedan reglas de dependencia muy marcada, como Solicita_Respuesta => Alto_Error (lift 2.20).",
+      "down": "Con lift cercano a 1.0 una regla puede tener alta confianza solo porque el consecuente es muy común por sí mismo.",
+      "where": { "code_file": "apriori", "start": 146, "end": 150 },
+      "say": "La confianza sola puede engañar si el consecuente es frecuente; por eso exigimos lift mínimo de 1.15 para asegurar asociación real."
+    },
+    {
+      "model": "apriori",
+      "key": "podar_reglas_redundantes",
+      "default": "50 -> 18 reglas",
+      "label": "Poda de reglas con antecedentes redundantes",
+      "meaning": "Elimina una regla X => Y si ya existe un antecedente más corto X' contenido en X que predice el mismo consecuente Y con soporte igual o mayor y confianza similar.",
+      "up": "Sin poda el docente tendría que leer 50 reglas donde 32 repiten la misma historia con una condición extra innecesaria.",
+      "down": "La poda deja 18 reglas concisas y accionables sin perder capacidad descriptiva.",
+      "where": { "code_file": "apriori", "start": 114, "end": 135 },
+      "say": "Aplicamos la poda formal de redundancias para pasar de 50 reglas iniciales a 18 reglas limpias y directas."
+    }
+  ]
+}

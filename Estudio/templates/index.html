@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>ASSISTments | Taller de estudio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='8' fill='%230f6b60'/%3E%3Ctext x='11' y='28' fill='white' font-size='24' font-weight='700' font-family='sans-serif'%3EA%3C/text%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/css/base.css">
+  <link rel="stylesheet" href="/static/css/study.css">
+  <link rel="stylesheet" href="/static/css/lab.css">
+  <script type="module" src="/static/js/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a href="#resumen" class="brand">
+      <b>A</b>
+      <span>ASSISTments<small>Taller de estudio, Grupo 8</small></span>
+    </a>
+    <nav aria-label="Secciones principales">
+      <a href="#resumen" data-view="resumen">Resumen exposición</a>
+      <a href="#guia" data-view="guia">Guía por bloques</a>
+      <a href="#parametros" data-view="parametros">Parámetros</a>
+      <a href="#laboratorio" data-view="laboratorio">Laboratorio real</a>
+      <a href="#preguntas" data-view="preguntas">Preguntas de defensa</a>
+    </nav>
+    <button class="button secondary" id="sources-button" type="button">Archivos y sorteo</button>
+  </header>
+
+  <aside id="sidebar" class="sidebar" aria-label="Bloques de exposición">
+    <p class="sidebar-title">Recorrido en 6 bloques</p>
+    <nav id="stage-nav"></nav>
+    <section class="sidebar-foot">
+      <strong>Caso ASSISTments (EDM 2023)</strong>
+      <p>3,000 estudiantes sin etiqueta score, 4 ejes PCA (76.43%), 3 perfiles conductuales y 18 reglas Apriori.</p>
+      <a href="http://127.0.0.1:5004" target="_blank" rel="noopener">Abrir dashboard local (5004)</a>
+    </section>
+  </aside>
+
+  <main id="main" tabindex="-1">
+    <section class="initial-loading">
+      <h1>Preparando el taller de estudio</h1>
+      <p>Cargando los cuatro códigos del proyecto, los 3,000 perfiles de ASSISTments y las gráficas verificadas...</p>
+    </section>
+  </main>
+
+  <footer id="step-footer" class="step-footer" hidden>
+    <button id="previous-step" class="button secondary" type="button">Anterior</button>
+    <section>
+      <span id="footer-location"></span>
+      <strong id="footer-next"></strong>
+    </section>
+    <button id="next-step" class="button primary" type="button">Siguiente</button>
+  </footer>
+
+  <dialog id="sources-dialog" class="sources-dialog" closedby="any">
+    <header>
+      <h2>Archivos, cuadernos Colab y sorteo de exposición</h2>
+      <form method="dialog">
+        <button class="button secondary" value="close" autofocus>Cerrar</button>
+      </form>
+    </header>
+    <p>Todas las líneas de código, tablas y gráficas salen de los cuadernos y archivos reales del proyecto ASSISTments.</p>
+    <nav id="colab-links"></nav>
+    <nav class="local-files">
+      <a href="/files/report_docx">Informe Word</a>
+      <a href="/files/report_pdf" target="_blank">Informe PDF</a>
+      <a href="/files/excel">Dataset Excel (3 hojas)</a>
+      <a href="/files/csv_est">CSV 3,000 estudiantes</a>
+      <a href="/files/nb_00">Notebook 00 (Preparación)</a>
+      <a href="/files/nb_01">Notebook 01 (PCA)</a>
+      <a href="/files/nb_02">Notebook 02 (Clustering)</a>
+      <a href="/files/nb_03">Notebook 03 (Apriori)</a>
+    </nav>
+    <section class="sorteo-box">
+      <div class="sorteo-head">
+        <h3>Sorteo aleatorio de bloques (6 integrantes)</h3>
+        <button id="run-sorteo" class="button primary" type="button">Sortear turnos ahora</button>
+      </div>
+      <div id="sorteo-result"></div>
+    </section>
+    <section id="source-code-reader"></section>
+  </dialog>
+</body>
+</html>

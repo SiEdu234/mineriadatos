@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>ASSISTments | Segmentación y alertas estudiantiles</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true">A</span>ASSISTments</a>
+    <p>Aprendizaje no supervisado <span class="header-divider">/</span> Grupo 8</p>
+  </header>
+
+  <main>
+    <header class="page-intro">
+      <h1>Segmentación y alertas estudiantiles</h1>
+      <p>Identifica el perfil de trabajo de un estudiante o de un curso completo en ASSISTments sin usar calificaciones previas.</p>
+    </header>
+
+    <p id="app-error" class="message error" role="alert" hidden></p>
+
+    <section class="workspace" aria-label="Área de análisis">
+      <article class="panel input-panel">
+        <header class="panel-heading">
+          <h2>¿Qué quieres analizar?</h2>
+        </header>
+
+        <div class="input-tabs" role="tablist" aria-label="Modo de análisis">
+          <button id="tab-student" role="tab" aria-selected="true" aria-controls="panel-student" type="button">Analizar un estudiante</button>
+          <button id="tab-csv" role="tab" aria-selected="false" aria-controls="panel-csv" tabindex="-1" type="button">Subir CSV por lotes</button>
+          <button id="tab-clusters" role="tab" aria-selected="false" aria-controls="panel-clusters" tabindex="-1" type="button">Explorador de clústeres</button>
+          <button id="tab-rules" role="tab" aria-selected="false" aria-controls="panel-rules" tabindex="-1" type="button">Reglas de alerta (Apriori)</button>
+        </div>
+
+        <!-- TAB 1: ANALIZAR UN ESTUDIANTE (solo 4 controles comprensibles) -->
+        <section id="panel-student" role="tabpanel" aria-labelledby="tab-student">
+          <div class="field-block">
+            <label for="example-select">Perfil base de partida</label>
+            <select id="example-select"></select>
+          </div>
+
+          <div class="sliders-grid">
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="in-prob">Problemas finalizados en la unidad</label>
+                <strong id="val-prob">160</strong>
+              </div>
+              <input id="in-prob" type="range" min="0" max="500" step="5" value="160" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="in-wrong">Respuestas incorrectas</label>
+                <strong id="val-wrong">45</strong>
+              </div>
+              <input id="in-wrong" type="range" min="0" max="200" step="1" value="45" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="in-ans">Veces que pidió la respuesta directa al tutor</label>
+                <strong id="val-ans">16</strong>
+              </div>
+              <input id="in-ans" type="range" min="0" max="120" step="1" value="16" />
+            </div>
+
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="in-nf">Porcentaje de tareas sin terminar</label>
+                <strong id="val-nf">10%</strong>
+              </div>
+              <input id="in-nf" type="range" min="0" max="100" step="1" value="10" />
+            </div>
+          </div>
+
+          <p class="field-note">
+            Las demás variables de contexto se completan desde el perfil base real elegido y pasan por el mismo StandardScaler y PCA(4) del entrenamiento.
+          </p>
+
+          <footer class="panel-footer">
+            <span id="student-status" class="muted small">Ajusta los cuatro indicadores y evalúa el perfil.</span>
+            <button id="btn-eval-student" class="button primary" type="button">Evaluar estudiante</button>
+          </footer>
+        </section>
+
+        <!-- TAB 2: SUBIR CSV -->
+        <section id="panel-csv" role="tabpanel" aria-labelledby="tab-csv" hidden>
+          <label for="csv-file" class="dropzone" id="dropzone">
+            <strong>Selecciona o arrastra tu archivo CSV</strong>
+            <span>18 variables conductuales de ASSISTments · Sin columna score</span>
+            <input id="csv-file" type="file" accept=".csv,text/csv" />
+          </label>
+          <p class="field-note between">
+            <span id="file-name">Ningún archivo seleccionado</span>
+            <a href="/datos-demo.csv" download>Descargar CSV de ejemplo (12 estudiantes)</a>
+          </p>
+          <div id="csv-preview" class="preview" hidden>
+            <h3>Vista previa (primeras 5 filas)</h3>
+            <div class="table-scroll"><table id="preview-table"></table></div>
+          </div>
+          <footer class="panel-footer">
+            <span id="csv-status" class="muted small">Sube un CSV para clasificar un grupo completo.</span>
+            <button id="btn-eval-csv" class="button primary" type="button" disabled>Analizar archivo CSV</button>
+          </footer>
+        </section>
+
+        <!-- TAB 3: EXPLORADOR DE CLÚSTERES (CENTROIDES Y FILTRO DE ABANDONO) -->
+        <section id="panel-clusters" role="tabpanel" aria-labelledby="tab-clusters" hidden>
+          <div class="table-scroll" style="margin-bottom:16px;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Clúster</th>
+                  <th>Estudiantes</th>
+                  <th>Prob. Fin.</th>
+                  <th>Resp. Ped.</th>
+                  <th>Sin Fin. (%)</th>
+                  <th>Acierto (%)</th>
+                </tr>
+              </thead>
+              <tbody id="centroids-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="explorer-filters">
+            <div class="field-block" style="margin:0;">
+              <label for="exp-cluster">Filtrar por clúster</label>
+              <select id="exp-cluster">
+                <option value="all">Todos los clústeres (N = 3,000)</option>
+                <option value="0">Clúster 0 · Baja participación</option>
+                <option value="1">Clúster 1 · Práctica equilibrada</option>
+                <option value="2">Clúster 2 · Práctica intensiva</option>
+              </select>
+            </div>
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="exp-nf-min">Abandono mínimo (notfinish_percent)</label>
+                <strong id="val-exp-nf-min">0%</strong>
+              </div>
+              <input id="exp-nf-min" type="range" min="0" max="100" step="5" value="0" />
+            </div>
+            <div class="slider-field">
+              <div class="slider-head">
+                <label for="exp-nf-max">Abandono máximo (notfinish_percent)</label>
+                <strong id="val-exp-nf-max">100%</strong>
+              </div>
+              <input id="exp-nf-max" type="range" min="0" max="100" step="5" value="100" />
+            </div>
+          </div>
+
+          <div id="exp-summary" class="exp-summary"></div>
+
+          <div class="table-scroll" style="max-height:240px;overflow:auto;">
+            <table>
+              <thead>
+                <tr>
+                  <th>Estudiante</th>
+                  <th>Clúster</th>
+                  <th>Prob. Fin.</th>
+                  <th>Sin Fin.</th>
+                  <th>Acierto</th>
+                  <th>Resp. Ped.</th>
+                </tr>
+              </thead>
+              <tbody id="exp-tbody"></tbody>
+            </table>
+          </div>
+          <p class="field-note">Mostrando los primeros 25 estudiantes ordenados por mayor abandono dentro del filtro activo.</p>
+        </section>
+
+        <!-- TAB 4: REGLAS APRIORI CON FILTROS POR SOPORTE, CONFIANZA Y LIFT -->
+        <section id="panel-rules" role="tabpanel" aria-labelledby="tab-rules" hidden>
+          <div class="rules-controls">
+            <div class="rules-head">
+              <label for="rules-filter">Categoría</label>
+              <select id="rules-filter">
+                <option value="all">Todas las reglas no redundantes (18)</option>
+                <option value="alerta">Solo alertas de error y solicitud de respuesta</option>
+                <option value="actividad">Solo hábitos de alta actividad</option>
+              </select>
+              <span id="rules-count" class="small muted"></span>
+            </div>
+            <div class="rules-sliders">
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="rule-min-sup">Soporte mínimo</label>
+                  <strong id="val-rule-sup">0.10</strong>
+                </div>
+                <input id="rule-min-sup" type="range" min="0.10" max="0.30" step="0.02" value="0.10" />
+              </div>
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="rule-min-conf">Confianza mínima</label>
+                  <strong id="val-rule-conf">60%</strong>
+                </div>
+                <input id="rule-min-conf" type="range" min="0.60" max="0.85" step="0.02" value="0.60" />
+              </div>
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="rule-min-lift">Lift mínimo</label>
+                  <strong id="val-rule-lift">1.15</strong>
+                </div>
+                <input id="rule-min-lift" type="range" min="1.15" max="2.40" step="0.05" value="1.15" />
+              </div>
+            </div>
+          </div>
+          <div id="rules-list" class="rules-list"></div>
+        </section>
+      </article>
+
+      <!-- PANEL DERECHO: REFERENCIA LIMPIA -->
+      <aside class="panel model-panel" aria-labelledby="model-heading">
+        <h2 id="model-heading">Modelo de referencia</h2>
+        <label class="sr-only" for="algo-select">Algoritmo</label>
+        <select id="algo-select">
+          <option value="kmeans">PCA (4) + K-Means (k = 3)</option>
+          <option value="ward">Clustering Jerárquico Ward (k = 3)</option>
+          <option value="apriori">Reglas de Asociación (Apriori)</option>
+        </select>
+        <p id="algo-desc" class="muted small" style="margin-top:10px;"></p>
+
+        <section class="ref-box">
+          <p class="metric-main"><strong id="ref-main-val">-</strong><span id="ref-main-lbl"></span></p>
+          <dl class="metrics-dl" id="ref-dl"></dl>
+          <p class="small muted">Calculado sobre los 3,000 estudiantes consolidados de ASSISTments.</p>
+        </section>
+
+        <section class="export-box">
+          <h3>Seguimiento docente (Clúster 0)</h3>
+          <p class="small muted">Descarga los 1,998 estudiantes con menor práctica y mayor abandono (26.0% sin finalizar).</p>
+          <div class="export-links">
+            <a href="/exportar-cluster0?format=csv">Descargar CSV</a>
+            <a href="/exportar-cluster0?format=xlsx">Descargar Excel (.xlsx)</a>
+          </div>
+        </section>
+      </aside>
+    </section>
+
+    <footer class="page-footer">
+      <span>ASSISTments (EDM Cup 2023) · PCA, Ward, K-Means y Apriori</span>
+      <span>Trabajo autónomo · Grupo 8</span>
+    </footer>
+  </main>
+
+  <!-- DIALOG NATIVO DE RESULTADOS (Modern Web Guidance) -->
+  <dialog id="result-dialog" class="result-dialog" closedby="any" aria-labelledby="res-title">
+    <header class="dialog-head">
+      <div>
+        <h1 id="res-title">Resultado del análisis</h1>
+        <p id="res-sub" class="small muted"></p>
+      </div>
+      <form method="dialog">
+        <button class="button secondary" value="close" autofocus>Cerrar</button>
+      </form>
+    </header>
+    <div id="res-body"></div>
+  </dialog>
+
+  <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

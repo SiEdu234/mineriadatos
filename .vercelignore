@@ -1,0 +1,6 @@
+dataset/assistments_rf_dataset.csv
+Dashboard/
+__pycache__/
+*.pyc
+*.log
+*.bat

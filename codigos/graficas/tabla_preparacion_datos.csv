@@ -1,0 +1,9 @@
+Métrica,Valor
+Registros crudos iniciales (assistments_rf_dataset.csv),51042
+Columnas crudas iniciales,727
+Valores centinela (-1) imputados en max_attempts,473
+Pruebas de unidad únicas agregadas,4666
+Estudiantes únicos finales (dataset no supervisado),3000
+Variables numéricas conductuales seleccionadas,18
+Variables derivadas conductuales creadas,3
+Valores nulos en dataset final,0

@@ -1,0 +1,57 @@
+{
+  "id": "despliegue_conclusiones",
+  "title": "Despliegue en Dashboard y conclusiones finales",
+  "subtitle": "Cómo llevamos los modelos entrenados a una interfaz docente práctica y cuáles son las 3 conclusiones del estudio",
+  "phase": "Bloque 6 · Despliegue y Conclusiones",
+  "inputs": [
+    "Artefacto serializado assistments_modelos_dashboard.joblib con StandardScaler, PCA(4), KMeans(3) y reglas Apriori.",
+    "Interfaz local en Flask (puerto 5004) diseñada para docentes sin exigir 18 campos numéricos manuales."
+  ],
+  "outputs": [
+    "Clasificación en tiempo real de un estudiante individual o un CSV por lotes, con posición sobre PC1-PC2 y alertas Apriori.",
+    "Tres conclusiones técnicas y pedagógicas respaldadas en métricas verificadas."
+  ],
+  "steps": [
+    {
+      "title": "Cómo funciona el Dashboard docente de ASSISTments (puerto 5004)",
+      "code_file": "clust",
+      "start": 120,
+      "end": 135,
+      "explain": [
+        "En lugar de pedirle al docente 18 números técnicos imposibles de recordar, la pestaña 'Analizar un estudiante' parte de un perfil base real de ASSISTments y permite ajustar 4 controles claros: problemas finalizados en la unidad, respuestas incorrectas, veces que pidió la respuesta directa y porcentaje de tareas sin terminar.",
+        "El Dashboard se organiza en 4 módulos operativos: (1) perfilado individual y mapa PC1-PC2, (2) carga por lotes en CSV con validación QA (rechaza negativos o nulos), (3) Explorador de clústeres con tabla de centroides frente al promedio del cohorte y filtros por clúster y rango de abandono, y (4) Visor de reglas Apriori filtrable por categoría, Soporte, Confianza y Lift.",
+        "Además permite descargar en un clic la nómina priorizada de los 1,998 estudiantes del Clúster 0 en formato CSV o Excel (.xlsx) ordenados por mayor abandono."
+      ],
+      "say": "Desplegamos el flujo completo en un Dashboard local en Flask con 4 módulos: perfilado individual sobre el mapa PC1-PC2, carga por lotes en CSV con controles QA, explorador de clústeres por rango de abandono y visor filtrable de las 18 reglas Apriori, además de exportación directa del Clúster 0 en CSV y Excel.",
+      "notes": [
+        "El Dashboard corre en http://127.0.0.1:5004 y el Taller de Estudio en http://127.0.0.1:5005, sin interferir con los servicios de Práctica (5001 y 5002)."
+      ]
+    },
+    {
+      "title": "Las tres conclusiones del estudio no supervisado",
+      "code_file": "apriori",
+      "start": 154,
+      "end": 160,
+      "explain": [
+        "1. Reducción efectiva sin pérdida estructural: 4 componentes principales resumen 18 variables conductuales reteniendo el 76.43% de la varianza, separando volumen de práctica (PC1, 53.03%), uso de tutoría (PC2, 11.35%) y abandono parcial (PC4, 5.78%).",
+        "2. Tres perfiles conductuales estables: K-Means y Ward coinciden en 3 grupos bien diferenciados, revelando que el 66.6% del estudiantado (Clúster 0) concentra baja actividad (33.5 problemas) y el mayor abandono (26.0%), convirtiéndose en foco prioritario de intervención.",
+        "3. Alertas tempranas explicables con Apriori: las 18 reglas no redundantes muestran que pedir directamente la respuesta del tutor se asocia con alto error en 76.3% de los casos (lift 2.20), ofreciendo señales tempranas sin depender de la calificación final score."
+      ],
+      "say": "Cerramos con tres hallazgos concretos: PCA comprimió 18 variables en 4 ejes con 76.43% de varianza; Clustering identificó al 66.6% en el perfil de baja actividad y 26% de abandono; y Apriori aportó 18 reglas limpias donde pedir respuestas directas alerta alto error con 76.3% de confianza.",
+      "notes": [
+        "Mantén los tres números clave en memoria: 76.43% (PCA), 66.6% con 26% de abandono (Clúster 0) y 76.3% / lift 2.20 (Apriori)."
+      ]
+    }
+  ],
+  "figures": [],
+  "questions": [
+    {
+      "q": "¿Qué acción concreta le recomiendan a un docente con estos resultados?",
+      "a": "Priorizar acompañamiento al Clúster 0 (66.6%, 26% de abandono) para sostener la continuidad de tareas, y revisar a los estudiantes que activan la regla Solicita_Respuesta => Alto_Error para guiarlos hacia pistas progresivas en lugar de pedir la solución directa."
+    },
+    {
+      "q": "¿Por qué el Dashboard solo muestra 4 controles si el modelo usa 18 variables?",
+      "a": "Porque parte de un perfil real del dataset que aporta los 18 valores base y ajusta los 4 indicadores que un docente comprende de inmediato (problemas finalizados, respuestas incorrectas, respuestas pedidas y porcentaje sin terminar), proyectando el vector completo de 18 variables sobre el pipeline guardado."
+    }
+  ]
+}

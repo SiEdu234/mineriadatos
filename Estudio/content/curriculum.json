@@ -1,0 +1,12 @@
+{
+  "title": "ASSISTments: Taller de estudio y exposición",
+  "subtitle": "Aprendizaje no supervisado bajo CRISP-ML(Q) sobre 3,000 estudiantes de EDM Cup 2023",
+  "stage_files": [
+    "etapas/01_negocio_datos.json",
+    "etapas/02_pca.json",
+    "etapas/03_clustering.json",
+    "etapas/04_apriori.json",
+    "etapas/05_evaluacion_qa.json",
+    "etapas/06_despliegue_conclusiones.json"
+  ]
+}

@@ -1,0 +1,20 @@
+.lab-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+.lab-tab {
+  border: 1px solid var(--line); background: #fff; color: var(--muted);
+  border-radius: 6px; padding: 10px 16px; font-size: .9rem; font-weight: 650;
+}
+.lab-tab.active { background: var(--teal); border-color: var(--teal); color: #fff; }
+
+.lab-grid { display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; align-items: start; }
+.lab-form { display: grid; gap: 14px; }
+.lab-field { display: grid; gap: 6px; }
+.lab-field small { color: var(--muted); font-weight: 400; font-size: .8rem; }
+.lab-check { display: flex; align-items: center; gap: 10px; font-weight: 600; cursor: pointer; }
+.lab-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.lab-kpi { background: #f6f9fa; border: 1px solid var(--line); border-radius: 5px; padding: 12px 14px; }
+.lab-kpi span { display: block; font-size: .76rem; color: var(--muted); }
+.lab-kpi strong { display: block; font-size: 1.25rem; color: var(--ink); margin-top: 2px; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 960px) {
+  .lab-grid { grid-template-columns: 1fr; }
+}

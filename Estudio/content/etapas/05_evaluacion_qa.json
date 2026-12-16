@@ -1,0 +1,58 @@
+{
+  "id": "evaluacion_qa",
+  "title": "Evaluación comparativa y aseguramiento de calidad (Q)",
+  "subtitle": "Cómo integramos los tres algoritmos bajo CRISP-ML(Q) y qué controles transversales verifican los datos, modelos y despliegue",
+  "phase": "Bloque 5 · Evaluación y Fase QA",
+  "inputs": [
+    "Resultados verificados de PCA (4 PCs, 76.43%), Clustering (K-Means y Ward en k = 3) y Apriori (18 reglas podadas).",
+    "Marco CRISP-ML(Q) (Studer et al., 2021) y pruebas operativas ML Test Score (Breck et al., 2017)."
+  ],
+  "outputs": [
+    "Evidencia convergente entre técnicas: los 3 perfiles de Clustering coinciden con las reglas de Apriori y los ejes de PCA.",
+    "Plan QA transversal aplicado en cada fase: integridad de datos, reproducibilidad, validación interna y alertas de deriva."
+  ],
+  "steps": [
+    {
+      "title": "Contrastar K-Means, Ward, PCA y Apriori en conjunto",
+      "code_file": "clust",
+      "start": 86,
+      "end": 103,
+      "explain": [
+        "Los tres algoritmos no trabajan aislados sino en cadena y con validación cruzada de hallazgos. PCA reduce 18 columnas correlacionadas a 4 ejes ortogonales con 76.43% de varianza.",
+        "Sobre esos 4 ejes, tanto K-Means (Silhouette 0.4342, CH 2,062.80) como Ward (Silhouette 0.4691, DB 0.9786) coinciden en 3 perfiles con Davies-Bouldin por debajo de 1.0.",
+        "Apriori confirma la misma dinámica desde otro ángulo: el perfil C2 de alta actividad y alta solicitud de respuesta coincide directamente con las reglas de mayor lift (Alta_Actividad => Usa_Resp_Abierta y Solicita_Respuesta => Alto_Error)."
+      ],
+      "say": "Los tres modelos se refuerzan mutuamente: PCA limpia la colinealidad en 4 ejes, Ward y K-Means coinciden en 3 perfiles conductuales con Davies-Bouldin menor a uno, y Apriori explica qué hábitos concretos aparecen juntos dentro de esos perfiles.",
+      "notes": [
+        "En el informe, las referencias [2] (CRISP-ML(Q)) y [3] (ML Test Score) se citan exclusivamente en la sección de calidad."
+      ]
+    },
+    {
+      "title": "Controles transversales de calidad (Q) por fase",
+      "code_file": "prep",
+      "start": 165,
+      "end": 176,
+      "explain": [
+        "En Datos: auditoría automática de 0 nulos, eliminación verificada de score, imputación documentada de 473 centinelas -1 en max_attempts y control de unicidad en 3,000 student_id.",
+        "En Modelado: semilla fija random_state = 42 en PCA y K-Means, 20 reinicios k-means++, verificación de que no se violen supuestos de escala (StandardScaler obligatorio) y poda formal de redundancias en Apriori.",
+        "En Despliegue y Monitoreo: validación de entradas en el backend (rechaza valores negativos con HTTP 400), latencia medida menor a 100 ms por estudiante y umbrales de reentrenamiento si el Silhouette baja de 0.35 o cambia el porcentaje de abandono."
+      ],
+      "say": "La calidad en CRISP-ML(Q) atraviesa todo el ciclo: en datos verificamos cero nulos y ausencia de score; en modelado fijamos semilla 42 y contrastamos K-Means contra Ward; y en despliegue validamos entradas negativas, latencia menor a 100 milisegundos y reglas de monitoreo ante deriva.",
+      "notes": [
+        "Si la profesora pregunta por QA: recalca que no es una etapa aislada al final, sino un control continuo en cada fase del proyecto.",
+        "¿Qué es 'deriva de datos' (data drift)? Ocurre cuando el comportamiento de nuevos estudiantes cambia respecto al cohorte con que entrenamos (por ejemplo, suben las ayudas o cambia el abandono). Se detecta con la prueba estadística de Kolmogorov-Smirnov (p < 0.05) para decidir cuándo reentrenar."
+      ]
+    }
+  ],
+  "figures": [],
+  "questions": [
+    {
+      "q": "¿Cómo saben que los clústeres son confiables si no existe una etiqueta real para medir Accuracy?",
+      "a": "En aprendizaje no supervisado usamos validación interna y convergencia entre métodos: Silhouette positivo (0.4342 en K-Means y 0.4691 en Ward), Davies-Bouldin menor a 1.0, coincidencia de 3 ramas en el dendrograma y coherencia directa con las 18 reglas de Apriori."
+    },
+    {
+      "q": "¿Qué controles de QA incluyeron específicamente en el despliegue?",
+      "a": "El servicio valida que los datos ingresados no sean negativos (retorna error 400 controlado), registra latencia de inferencia por debajo de 500 ms y define monitoreo periódico para reentrenar si cambian las distribuciones o cae el Silhouette."
+    }
+  ]
+}

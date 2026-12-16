@@ -1,0 +1,78 @@
+{
+  "id": "apriori",
+  "title": "Reglas de asociación (algoritmo Apriori)",
+  "subtitle": "Cómo transformamos las variables numéricas en 12 atributos conductuales binarios y extrajimos 18 reglas no redundantes",
+  "phase": "Bloque 4 · Modelado Apriori",
+  "inputs": [
+    "3,000 perfiles estudiantiles convertidos a una matriz transaccional de 12 atributos binarios (terciles P33/P66 y umbrales de abandono).",
+    "Umbrales definidos: min_support = 0.10, max_len = 3, min_confidence = 0.60, min_lift = 1.15."
+  ],
+  "outputs": [
+    "48 itemsets frecuentes y 50 reglas candidatas iniciales.",
+    "18 reglas no redundantes tras aplicar la poda formal (32 reglas redundantes eliminadas)."
+  ],
+  "steps": [
+    {
+      "title": "Construir las 12 transacciones conductuales binarias",
+      "code_file": "apriori",
+      "start": 21,
+      "end": 37,
+      "explain": [
+        "Apriori trabaja sobre transacciones binarias (verdadero o falso), no sobre números continuos. Para discretizar sin umbrales arbitrarios usamos los terciles reales del dataset (P66 y P33) junto con umbrales claros de uso de ayuda y finalización.",
+        "Así creamos 12 indicadores pedagógicos: Alta_Actividad, Baja_Actividad, Usa_Pistas, Usa_Explicacion, Solicita_Respuesta, Alto_Error, Alto_Acierto, Bajo_Acierto, Reanuda_Tareas, Alto_Abandono (>= 25%), Completa_Tareas (0% abandono) y Usa_Resp_Abierta.",
+        "Cada fila de la matriz booleana representa la cesta de hábitos observados en un estudiante real de ASSISTments."
+      ],
+      "say": "Como Apriori requiere entradas binarias, discretizamos las variables conductuales usando los terciles P33 y P66 del dataset junto a indicadores de ayuda y abandono. Cada estudiante quedó representado como una transacción con 12 posibles hábitos de estudio.",
+      "notes": [
+        "Usar percentiles reales garantiza que cada atributo tenga soporte comparable (~33%) y evita cortar con números inventados."
+      ]
+    },
+    {
+      "title": "Ejecutar Apriori exacto y podar reglas redundantes",
+      "code_file": "apriori",
+      "start": 114,
+      "end": 158,
+      "explain": [
+        "El algoritmo genera primero los itemsets de tamaño 1, 2 y 3 con soporte >= 0.10 (al menos 300 estudiantes), encontrando 48 conjuntos frecuentes. De ahí extrae 50 reglas con confianza >= 0.60 y lift >= 1.15.",
+        "Después ejecutamos podar_reglas_redundantes: si una regla más larga X => Y tiene una versión más corta X' => Y (con X' subconjunto de X) que predice el mismo consecuente Y con soporte estrictamente mayor, la regla larga se descarta porque solo añade condiciones innecesarias.",
+        "La poda elimina 32 reglas redundantes y deja 18 reglas limpias. Destacan Alta_Actividad => Usa_Resp_Abierta (confianza 83.3%, lift 2.40, 851 estudiantes) y la alerta temprana Solicita_Respuesta => Alto_Error (confianza 76.3%, lift 2.20, 782 estudiantes)."
+      ],
+      "say": "Apriori encontró 48 itemsets frecuentes y 50 reglas iniciales. Al aplicar la poda de redundancias eliminamos 32 reglas repetitivas y conservamos 18 reglas accionables, entre ellas que pedir directamente la respuesta se asocia en 76.3% de los casos con alto error (lift 2.20).",
+      "notes": [
+        "Glosario rápido de las 5 métricas de Apriori: Soporte = % de los 3,000 estudiantes donde aparecen X e Y juntos; Confianza = % de veces que ocurre Y cuando ya ocurrió X; Lift = cuántas veces más probable es Y dado X frente al azar (>1 indica asociación positiva); Leverage = diferencia real frente a independencia; Convicción = qué tan fuerte es la dirección X => Y (si falla Y, cuánto contradice la regla; en Solicita_Respuesta => Alto_Error vale 2.75)."
+      ]
+    }
+  ],
+  "figures": [
+    {
+      "file": "apriori_reglas_soporte_confianza.png",
+      "caption": "Figura 7. Dispersión soporte frente a confianza (color por lift) y Top 8 reglas no redundantes por lift.",
+      "explain": [
+        "Panel izquierdo: cada punto es una de las 18 reglas finales; las reglas arriba a la derecha combinan alto soporte (muchos estudiantes) y alta confianza, con el color indicando la fuerza del lift.",
+        "Panel derecho: ranking horizontal de las 8 reglas con mayor lift, encabezado por Alta_Actividad => Usa_Resp_Abierta (2.40) y Solicita_Respuesta => Alto_Error (2.20)."
+      ]
+    },
+    {
+      "file": "apriori_grafo_reglas.png",
+      "caption": "Figura 8. Grafo dirigido de las 10 reglas principales entre hábitos conductuales.",
+      "explain": [
+        "Los nodos son hábitos estudiantiles y las flechas indican la dirección Antecedente => Consecuente. El tamaño refleja el soporte y el tono el nivel de confianza.",
+        "Permite ver de un vistazo el núcleo de alta actividad conectado a respuestas abiertas, solicitud de respuestas y alto volumen de errores."
+      ]
+    }
+  ],
+  "questions": [
+    {
+      "q": "¿Por qué no basta mirar la confianza en Apriori y se necesita también el lift?",
+      "a": "Porque si un consecuente es muy común en todo el dataset, casi cualquier antecedente dará una confianza alta por simple azar. El lift divide la confianza por la frecuencia base del consecuente; un lift > 1.15 prueba que el antecedente realmente eleva la probabilidad."
+    },
+    {
+      "q": "¿Qué hace exactamente la poda de reglas redundantes?",
+      "a": "Compara cada regla larga X => Y contra versiones más cortas X' => Y contenidas en X. Si la versión más simple ya predice el mismo consecuente con soporte estrictamente mayor, la regla larga se elimina porque solo añade ruido. Así bajamos de 50 a 18 reglas."
+    },
+    {
+      "q": "¿Qué significa 'terciles (P33 y P66)' al discretizar para Apriori?",
+      "a": "Dividir a los 3,000 estudiantes en 3 partes iguales según sus propios datos: el tercio más bajo (<= percentil 33) recibe la etiqueta 'Bajo' y el tercio más alto (>= percentil 66) recibe 'Alto'. Así los cortes salen de la distribución real y no de números inventados."
+    }
+  ]
+}
