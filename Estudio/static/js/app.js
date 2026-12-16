@@ -4,9 +4,78 @@ import { renderHyperparameters } from "./parameters.js";
 import { renderLab } from "./laboratory.js";
 
 let context;
-let view = "resumen";
+let view = "guion";
 let stageIndex = 0;
 let stepIndex = 0;
+
+// Popover flotante inteligente para tooltips de términos (hover, foco y toque en móvil)
+const termPopover = document.createElement("div");
+termPopover.id = "term-popover";
+termPopover.className = "term-popover";
+termPopover.setAttribute("role", "tooltip");
+termPopover.hidden = true;
+document.body.appendChild(termPopover);
+
+function showTermPopover(el) {
+  const term = el.dataset.term || "";
+  const tip = el.dataset.tip || "";
+  if (!tip) return;
+  termPopover.innerHTML = `<strong>${esc(term)}</strong><p>${esc(tip)}</p>`;
+  termPopover.hidden = false;
+  const r = el.getBoundingClientRect();
+  const pw = Math.min(340, window.innerWidth - 24);
+  termPopover.style.maxWidth = `${pw}px`;
+  const popRect = termPopover.getBoundingClientRect();
+  let left = r.left + r.width / 2 - popRect.width / 2;
+  left = Math.max(12, Math.min(left, window.innerWidth - popRect.width - 12));
+  let top = r.top - popRect.height - 10;
+  if (top < 12) top = r.bottom + 10;
+  termPopover.style.left = `${left}px`;
+  termPopover.style.top = `${top}px`;
+}
+
+function hideTermPopover() {
+  termPopover.hidden = true;
+}
+
+document.addEventListener("mouseover", (e) => {
+  const el = e.target.closest(".term-tip");
+  if (el) showTermPopover(el);
+});
+document.addEventListener("mouseout", (e) => {
+  if (e.target.closest(".term-tip")) hideTermPopover();
+});
+document.addEventListener("focusin", (e) => {
+  const el = e.target.closest(".term-tip");
+  if (el) showTermPopover(el);
+});
+document.addEventListener("focusout", (e) => {
+  if (e.target.closest(".term-tip")) hideTermPopover();
+});
+document.addEventListener("click", (e) => {
+  const el = e.target.closest(".term-tip");
+  if (el) {
+    e.stopPropagation();
+    showTermPopover(el);
+  } else if (!e.target.closest("#term-popover")) {
+    hideTermPopover();
+  }
+});
+window.addEventListener("scroll", hideTermPopover, { passive: true });
+
+function annotateTerms(rawText, terminos) {
+  const safe = esc(rawText);
+  const keys = Object.keys(terminos || {}).sort((a, b) => b.length - a.length);
+  if (!keys.length) return safe;
+  const escapedKeys = keys.map((k) => k.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  const re = new RegExp(`(?<![\\wÁÉÍÓÚÜÑáéíóúüñ])(${escapedKeys.join("|")})(?![\\wÁÉÍÓÚÜÑáéíóúüñ])`, "gi");
+  const lookup = new Map(keys.map((k) => [k.toLowerCase(), { label: k, tip: terminos[k] }]));
+  return safe.replace(re, (match) => {
+    const info = lookup.get(match.toLowerCase());
+    if (!info) return match;
+    return `<span class="term-tip" tabindex="0" data-term="${esc(info.label)}" data-tip="${esc(info.tip)}">${match}</span>`;
+  });
+}
 
 const saved = JSON.parse(localStorage.getItem("assistments-study-pos") || "{}");
 if (Number.isInteger(saved.stage)) stageIndex = saved.stage;
@@ -201,11 +270,113 @@ function renderResumen() {
   );
 }
 
+function renderGuion() {
+  const g = context.guion;
+  const terms = g.terminos || {};
+  const main = $("#main");
+
+  const sectionsHTML = g.secciones
+    .map((sec) => {
+      const src = context.sources[sec.code_file];
+      const figsHTML = (sec.figuras || [])
+        .map(
+          (f) => `
+        <figure class="guion-fig">
+          <img src="/figures/${encodeURIComponent(f.file)}" alt="${esc(f.titulo)}" loading="lazy" data-zoom-src="/figures/${encodeURIComponent(f.file)}">
+          <figcaption>${esc(f.titulo)}</figcaption>
+          <p class="guion-fig-tip"><strong>Qué señalar en esta gráfica:</strong> ${annotateTerms(f.que_senalar, terms)}</p>
+        </figure>
+      `
+        )
+        .join("");
+
+      return `
+      <article class="guion-section" id="guion-bloque-${sec.orden}">
+        <header class="guion-head">
+          <div>
+            <span class="script-badge">Orden ${sec.orden} · ${esc(sec.tiempo)}</span>
+            <span class="script-ev">${esc(sec.evidencia)}</span>
+          </div>
+          <h2>${esc(sec.titulo)}</h2>
+          <p class="script-owner">Integrante asignado en sorteo: <strong>${esc(sec.integrante)}</strong></p>
+        </header>
+
+        <div class="guion-speech">
+          <h3>Qué decir (lee en orden · pasa el mouse sobre las palabras subrayadas)</h3>
+          ${sec.guion.map((p) => `<p>${annotateTerms(p, terms)}</p>`).join("")}
+        </div>
+
+        ${figsHTML ? `<div class="guion-figs">${figsHTML}</div>` : ""}
+
+        <details class="guion-code-details">
+          <summary>
+            <span>Lugar en el código: <code>${esc(sec.code_where)}</code></span>
+            <span class="small muted">Clic para ver las líneas exactas</span>
+          </summary>
+          <div class="code-panel" style="margin-top:10px;">
+            <div class="code-header">
+              <span>${esc(sec.code_where)}</span>
+              <button type="button" data-goto-stage="${sec.stage_index}">Abrir bloque completo</button>
+            </div>
+            ${pythonCode(src ? src.lines : [], sec.code_start, sec.code_end)}
+          </div>
+        </details>
+      </article>
+    `;
+    })
+    .join("");
+
+  main.innerHTML = `
+    <header class="page-heading">
+      <p class="eyebrow">Guion secuencial interactivo · ASSISTments No Supervisado</p>
+      <h1>${esc(g.titulo)}</h1>
+      <p>${esc(g.subtitulo)}</p>
+    </header>
+
+    <nav class="guion-jump" aria-label="Saltar a bloque del guion">
+      ${g.secciones
+        .map((s) => `<a href="#guion-bloque-${s.orden}" data-jump="guion-bloque-${s.orden}">Bloque ${s.orden}</a>`)
+        .join("")}
+    </nav>
+
+    <section class="guion-timeline">
+      ${sectionsHTML}
+    </section>
+
+    <dialog id="guion-lightbox" class="figure-lightbox" closedby="any">
+      <form method="dialog"><button class="button secondary" value="close">Cerrar</button></form>
+      <img id="guion-lightbox-img" alt="Gráfica ampliada">
+    </dialog>
+  `;
+
+  main.querySelectorAll("[data-jump]").forEach((a) =>
+    a.addEventListener("click", (e) => {
+      e.preventDefault();
+      const target = document.getElementById(a.dataset.jump);
+      if (target) target.scrollIntoView({ behavior: "smooth", block: "start" });
+    })
+  );
+
+  main.querySelectorAll("[data-goto-stage]").forEach((btn) =>
+    btn.addEventListener("click", () => navigate(Number(btn.dataset.gotoStage), 0))
+  );
+
+  const lb = $("#guion-lightbox", main);
+  const lbImg = $("#guion-lightbox-img", main);
+  main.querySelectorAll("[data-zoom-src]").forEach((img) =>
+    img.addEventListener("click", () => {
+      lbImg.src = img.dataset.zoomSrc;
+      lb.showModal();
+    })
+  );
+}
+
 function render() {
   stageIndex = Math.max(0, Math.min(stageIndex, context.curriculum.stages.length - 1));
   stepIndex = Math.max(0, Math.min(stepIndex, context.curriculum.stages[stageIndex].steps.length - 1));
   updateNavigation();
-  if (view === "resumen") renderResumen();
+  if (view === "guion") renderGuion();
+  else if (view === "resumen") renderResumen();
   else if (view === "guia") renderStage($("#main"), context, stageIndex, stepIndex, navigate);
   else if (view === "parametros") renderHyperparameters($("#main"), context.hyperparameters);
   else if (view === "laboratorio") renderLab($("#main"));
@@ -262,9 +433,17 @@ $("#sources-button").addEventListener("click", () => {
   $("#sources-dialog").showModal();
 });
 
+const VALID_VIEWS = ["guion", "resumen", "guia", "parametros", "laboratorio", "preguntas"];
+
+function resolveView() {
+  const hash = location.hash.slice(1);
+  if (VALID_VIEWS.includes(hash)) return hash;
+  if (location.pathname === "/guion") return "guion";
+  return "guion";
+}
+
 window.addEventListener("hashchange", () => {
-  const target = location.hash.slice(1);
-  view = ["resumen", "guia", "parametros", "laboratorio", "preguntas"].includes(target) ? target : "resumen";
+  view = resolveView();
   render();
   window.scrollTo({ top: 0, behavior: "instant" });
 });
@@ -272,8 +451,7 @@ window.addEventListener("hashchange", () => {
 api("/api/project")
   .then((data) => {
     context = data;
-    const target = location.hash.slice(1);
-    view = ["resumen", "guia", "parametros", "laboratorio", "preguntas"].includes(target) ? target : "resumen";
+    view = resolveView();
     render();
   })
   .catch((err) => {

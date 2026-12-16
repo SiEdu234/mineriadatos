@@ -1,0 +1,206 @@
+{
+  "titulo": "Guion secuencial completo para exponer (Bloques 1 al 6)",
+  "subtitulo": "Lee en orden de principio a fin. Cada bloque trae exactamente qué decir en lenguaje sencillo, las gráficas reales con cómo señalarlas y el fragmento exacto del código. Pasa el mouse (o toca) cualquier palabra subrayada para ver qué significa en nuestro caso ASSISTments.",
+  "terminos": {
+    "aprendizaje no supervisado": "Tipo de minería de datos donde NO le damos la respuesta correcta (nota) al modelo; el algoritmo descubre grupos y patrones por sí solo mirando el comportamiento.",
+    "score": "La calificación final del ítem en ASSISTments. La borramos desde el inicio porque usarla convertiría el proyecto en supervisado (predecir aprobados/reprobados).",
+    "prueba de unidad": "En ASSISTments, es un examen o tarea completa de un tema de matemáticas (con varias preguntas adentro). En el CSV crudo cada fila es una pregunta y repite los datos de toda la prueba.",
+    "valor centinela (-1)": "Número artificial (-1) que el sistema puso en 473 filas de max_attempts para indicar 'dato faltante'. No significa intentos negativos.",
+    "mediana": "El valor que queda justo en la mitad al ordenar todos los datos válidos (en max_attempts es 3.0 intentos). Es mejor que el promedio porque no se altera con valores extremos.",
+    "tasa_acierto": "Variable derivada: respuestas correctas / (correctas + incorrectas). Mide precisión de 0 a 1 (mediana 0.69) sin usar la nota score.",
+    "tasa_ayuda": "Variable derivada: (pistas + explicaciones + respuestas pedidas) / problemas iniciados. Mide qué tanto depende el alumno del tutor.",
+    "tasa_finalizacion_tareas": "Variable derivada: tareas finalizadas / tareas iniciadas (entre 0 y 1). Complementa al porcentaje de abandono.",
+    "StandardScaler": "Herramienta que transforma todas las columnas para que tengan media 0 y desviación estándar 1 (Z-score). Evita que números grandes (400 problemas) aplasten a porcentajes (0 a 1).",
+    "colinealidad": "Cuando varias variables dicen casi lo mismo (ej. problemas iniciados y problemas finalizados suben juntos). Distorsiona las distancias si no se reduce con PCA.",
+    "PCA": "Análisis de Componentes Principales: comprime las 18 variables repetitivas en 4 ejes nuevos (PC1 a PC4) que conservan el 76.43% de la información.",
+    "ejes ortogonales": "Ejes completamente independientes entre sí (correlación = 0). En nuestro caso, PC1, PC2, PC3 y PC4 no se solapan ni repiten información.",
+    "autovalor": "Número (λ) que indica cuántas variables originales equivale a resumir un componente PCA. Si vale >= 1.0 aporta más información que una variable sola.",
+    "criterio de Kaiser": "Regla estándar para elegir cuántos componentes PCA conservar: solo se guardan los que tienen autovalor >= 1.0 (en ASSISTments: PC1 a PC4; PC5 cae a 0.8792).",
+    "varianza explicada": "Porcentaje de información original del dataset que logra conservar un componente PCA (PC1 conserva 53.03%; los 4 primeros juntos conservan 76.43%).",
+    "Scree Plot": "Gráfica de sedimentación: muestra de mayor a menor cuánta varianza explica cada componente PCA para ver dónde se 'aplana' el aporte.",
+    "carga factorial": "Peso (entre -1 y +1) que indica cuánto influye cada variable original en un componente PCA. Nos permite ponerle nombre humano a PC1 (actividad) y PC2 (ayuda).",
+    "K-Means": "Algoritmo particional que divide a los 3,000 estudiantes en k = 3 grupos asignando cada alumno al centroide más cercano.",
+    "k-means++": "Forma inteligente de colocar los centroides iniciales bien separados para evitar malas agrupaciones por azar (lo repetimos 20 veces con n_init=20).",
+    "Inercia (SSE)": "Suma de distancias al cuadrado de cada estudiante a su centroide. Más baja = grupos más compactos. Se usa para trazar el método del codo.",
+    "método del codo": "Gráfica de Inercia (SSE) vs. k. Buscamos el 'codo' o quiebre donde seguir sumando grupos ya casi no reduce el error (en nuestro caso, k = 3).",
+    "Silhouette": "Métrica de -1 a +1 que mide qué tan bien separado está cada estudiante de los otros grupos. Más alto = mejor (K-Means: 0.4342; Ward: 0.4691).",
+    "Davies-Bouldin": "Métrica que mide cuánto se parecen o se rozan dos clústeres vecinos. Más bajo y menor a 1.0 = mejor (K-Means: 0.9776; Ward: 0.9786).",
+    "Calinski-Harabasz": "Relación entre separación entre grupos y compacidad interna. Más alto = mejor (k = 3 logra 2,062.80, superando a k = 4 con 2,040.48).",
+    "enlace de Ward": "Regla del clustering jerárquico que une en cada paso los dos grupos que menos aumentan la varianza interna total.",
+    "dendrograma": "Árbol jerárquico que muestra cómo se van fusionando los 3,000 estudiantes desde abajo hacia arriba. Al cortarlo en d = 91.2 quedan exactamente 3 ramas.",
+    "centroide": "El 'estudiante promedio' que representa el centro matemático de cada clúster. K-Means guarda los 3 centroides para clasificar nuevos alumnos al instante.",
+    "discretización": "Convertir números continuos en etiquetas Sí/No (binarias) para que Apriori pueda buscar reglas de asociación.",
+    "terciles": "Cortar a los 3,000 alumnos en 3 partes iguales usando sus propios datos: el 33% más bajo (P33) es 'Bajo' y el 33% más alto (P66) es 'Alto'.",
+    "itemsets frecuentes": "Combinaciones de hábitos que aparecen juntas en al menos el 10% de los alumnos (soporte >= 0.10, mínimo 300 estudiantes). Hallamos 48.",
+    "Soporte": "Porcentaje de los 3,000 estudiantes donde ocurren juntos el antecedente X y el consecuente Y (ej. 0.2607 = 782 alumnos).",
+    "Confianza": "Probabilidad condicional: de todos los alumnos que hacen X, qué porcentaje también hace Y (ej. 76.3% de quienes piden la respuesta tienen alto error).",
+    "Lift": "Mide cuántas veces es más probable Y cuando ocurre X frente al azar. Lift = 1 es pura coincidencia; Lift > 1.15 confirma relación real (alcanzamos 2.40 y 2.20).",
+    "Leverage": "Diferencia real entre observar X e Y juntos frente a lo que ocurriría si fueran independientes (más positivo = asociación más fuerte).",
+    "Convicción": "Mide la fuerza direccional de X => Y: cuánto contradiría a la regla que ocurra X sin Y. En Solicita_Respuesta => Alto_Error vale 2.75 (más fuerte que su inversa 2.65).",
+    "poda de redundancias": "Eliminar reglas largas X => Y cuando ya existe una regla más corta X' => Y con el mismo resultado y soporte estrictamente mayor. Bajamos de 50 a 18 reglas.",
+    "serialización (.joblib)": "Guardar los modelos ya entrenados (StandardScaler, PCA, K-Means y reglas Apriori) en un archivo .joblib para que el Dashboard responda en milisegundos sin reentrenar.",
+    "deriva de datos": "Cambio gradual en los hábitos de nuevos estudiantes respecto al grupo con el que entrenamos. Si cambia demasiado, hay que reentrenar.",
+    "Kolmogorov-Smirnov": "Prueba estadística que compara la distribución de datos nuevos contra los originales; si p < 0.05 alerta que hubo deriva de datos.",
+    "CRISP-ML(Q)": "Metodología estándar de 6 fases para proyectos de Machine Learning que integra Garantía de Calidad (Q) en cada paso, no solo al final."
+  },
+  "secciones": [
+    {
+      "orden": 1,
+      "stage_index": 0,
+      "integrante": "Sornoza Loaiza Roger Federick",
+      "titulo": "Bloque 1 · Comprensión de negocios y Preparación de datos (Fases 1 y 2)",
+      "tiempo": "2 - 3 min",
+      "evidencia": "Tabla 1 · Fig. 1 · Colab 00",
+      "code_file": "prep",
+      "code_start": 106,
+      "code_end": 144,
+      "code_where": "Autonomo/codigos/local_00_preparar_datos.py (líneas 106–144) · Colab 00",
+      "guion": [
+        "Buenos días profesora y compañeros. En este proyecto aplicamos aprendizaje no supervisado bajo la metodología CRISP-ML(Q) reutilizando el caso educativo ASSISTments (EDM Cup 2023).",
+        "A diferencia del trabajo anterior, aquí eliminamos por completo la columna score porque no buscamos predecir si un alumno aprueba, sino descubrir cómo estudian los alumnos usando 18 variables de comportamiento real.",
+        "El archivo crudo tiene 51,042 filas y 727 columnas. Al auditarlo encontramos cero nulos y cero duplicados, pero detectamos 473 registros con valor centinela (-1) en max_attempts, que reemplazamos por la mediana válida de 3.0 intentos.",
+        "Luego consolidamos los datos en dos niveles: en el CSV crudo cada fila es una pregunta individual y repite los totales de toda la prueba de unidad. Por eso primero agrupamos por prueba de unidad (4,666 pruebas) para que un examen largo no pese más que uno corto, y después por estudiante, obteniendo 3,000 alumnos únicos (cumpliendo el límite N <= 10,000 para clustering jerárquico).",
+        "Finalmente calculamos 3 variables derivadas: tasa_acierto, tasa_ayuda y tasa_finalizacion_tareas. Aclaramos que estas 3 tasas no entran a PCA ni a clustering; se usan para describir los perfiles y construir las reglas de Apriori."
+      ],
+      "figuras": [
+        {
+          "file": "diagrama_preparacion_datos.png",
+          "titulo": "Fig. 1 · Reducción por agregación y distribuciones base (N = 3,000)",
+          "que_senalar": "Señala los 3 paneles de izquierda a derecha: (1) el embudo en escala logarítmica de 51,042 filas → 4,666 pruebas de unidad → 3,000 estudiantes; (2) el histograma de tasa_acierto centrado en la mediana 0.69; y (3) el histograma de notfinish_percent (media 0.21), donde el 40.6% termina todo pero hay una cola derecha de alto abandono."
+        }
+      ]
+    },
+    {
+      "orden": 2,
+      "stage_index": 1,
+      "integrante": "Párraga Meza José Andrés",
+      "titulo": "Bloque 2 · Modelado y Evaluación de PCA (Fase 3 + 4.1)",
+      "tiempo": "2 - 3 min",
+      "evidencia": "Tabla 2 · Figs. 2 y 3 · Colab 01",
+      "code_file": "pca",
+      "code_start": 46,
+      "code_end": 80,
+      "code_where": "Autonomo/codigos/local_01_pca.py (líneas 46–80) · Colab 01",
+      "guion": [
+        "Una vez listos los 3,000 estudiantes, el primer problema era la escala y la colinealidad: contadores como problemas finalizados superan los 400 eventos, mientras notfinish_percent va de 0 a 1.",
+        "Por eso primero estandarizamos las 18 variables con StandardScaler (media 0 y desviación 1) y aplicamos PCA para transformar esas 18 variables en ejes ortogonales sin redundancia.",
+        "Para decidir cuántos componentes conservar usamos el criterio de Kaiser (autovalor >= 1.0). Exactamente 4 componentes cumplen la regla: PC1 (9.55), PC2 (2.04), PC3 (1.13) y PC4 (1.04), reteniendo el 76.43% de la varianza explicada total; PC5 ya cae a 0.8792.",
+        "Al revisar la carga factorial de cada eje, vemos que PC1 (53.03%) resume el volumen global de práctica, PC2 (11.35%) separa a quienes solicitan explicaciones y pistas del tutor, y PC4 (5.78%) concentra el porcentaje de tareas inconclusas."
+      ],
+      "figuras": [
+        {
+          "file": "pca_varianza_explicada.png",
+          "titulo": "Fig. 2 · Scree Plot y criterio de Kaiser",
+          "que_senalar": "Izquierda: las barras azules muestran la varianza de cada componente (PC1 = 53.03%) y la curva roja el acumulado (76.43% en PC4, cruza 80% en PC5). Derecha: la línea roja en λ = 1.0 muestra visualmente que exactamente 4 puntos quedan arriba (PC1 a PC4)."
+        },
+        {
+          "file": "pca_biplot_cargas.png",
+          "titulo": "Fig. 3 · Proyección PC1–PC2 y cargas factoriales",
+          "que_senalar": "Izquierda: los 3,000 alumnos pintados por notfinish_percent —los tonos claros (más abandono) se acumulan a la izquierda (baja actividad en PC1). Derecha: barras azules (PC1 = actividad) vs. naranjas (PC2 = explicaciones y pistas)."
+        }
+      ]
+    },
+    {
+      "orden": 3,
+      "stage_index": 2,
+      "integrante": "García Intriago Zharick Monserrate",
+      "titulo": "Bloque 3 · Clustering Jerárquico Ward y Particional K-Means (Fase 3 + 4.2)",
+      "tiempo": "3 min",
+      "evidencia": "Tablas 3, 4 y 5 · Figs. 4, 5 y 6 · Colab 02",
+      "code_file": "clust",
+      "code_start": 51,
+      "code_end": 103,
+      "code_where": "Autonomo/codigos/local_02_clustering.py (líneas 51–103) · Colab 02",
+      "guion": [
+        "Sobre los 4 componentes de PCA aplicamos dos algoritmos de clustering para comprobar que los grupos son reales y no producto de un solo método: K-Means (particional, con k-means++ y 20 reinicios) y clustering jerárquico con enlace de Ward.",
+        "Evaluamos k de 2 a 8 con Inercia (SSE), Silhouette, Davies-Bouldin y Calinski-Harabasz. Aunque k = 2 tiene Silhouette de 0.5574, divide al curso en solo dos bloques demasiado gruesos. Entre k = 3 y k = 4, elegimos k = 3 porque marca el quiebre principal del método del codo (SSE cae de 22,519 a 17,366), logra mejor Calinski-Harabasz (2,062.80 vs. 2,040.48) y coincide exactamente con el dendrograma de Ward.",
+        "En Ward procesamos los 3,000 alumnos completos sin muestreo: el dendrograma corta limpiamente en 3 ramas en la distancia d = 91.2 con Silhouette de 0.4691 (K-Means obtiene 0.4342 y Davies-Bouldin de 0.9776, menor a 1).",
+        "Los 3 perfiles finales son muy claros: el Clúster 0 (66.6%, 1,998 alumnos) tiene baja actividad (33.45 problemas finalizados) y el mayor abandono (26.0%); el Clúster 1 (27.2%, 817 alumnos) mantiene práctica equilibrada (164.54 problemas), 12.5% de abandono y la mejor tasa de acierto (70.8%); y el Clúster 2 (6.2%, 185 alumnos) practica de forma intensiva (408.14 problemas) con solo 10.3% de abandono, pero solicita 57.42 respuestas directas al tutor."
+      ],
+      "figuras": [
+        {
+          "file": "clustering_codo_silhouette.png",
+          "titulo": "Fig. 4 · Método del codo (SSE) y coeficiente de Silhouette",
+          "que_senalar": "Izquierda: la línea roja en k = 3 marca el quiebre más fuerte de la Inercia (SSE) antes de aplanarse. Derecha: Silhouette se mantiene estable en k = 3 (0.434) y k = 4 (0.435) antes de desplomarse en k = 5 (0.329)."
+        },
+        {
+          "file": "clustering_dendrograma.png",
+          "titulo": "Fig. 5 · Dendrograma jerárquico (enlace de Ward, N = 3,000)",
+          "que_senalar": "Señala la línea roja horizontal en d = 91.2: atraviesa el salto vertical más largo del árbol y corta exactamente 3 ramas grandes de colores, validando k = 3 de forma independiente a K-Means."
+        },
+        {
+          "file": "clustering_perfiles_kmeans.png",
+          "titulo": "Fig. 6 · Clústeres K-Means en PC1–PC2 y perfil conductual relativo",
+          "que_senalar": "Izquierda: los 3 grupos se separan limpiamente de izquierda (C0) a derecha (C2) con cada centroide marcado con X negra. Derecha: C2 (verde) lidera en práctica y respuestas pedidas, mientras C0 (azul oscuro) lidera únicamente en 'Sin Fin. %' (abandono)."
+        }
+      ]
+    },
+    {
+      "orden": 4,
+      "stage_index": 3,
+      "integrante": "Solorzano Pinargote Alfredo Omar",
+      "titulo": "Bloque 4 · Reglas de Asociación con Apriori (Fase 3 + 4.3)",
+      "tiempo": "3 min",
+      "evidencia": "Tabla 6 · Figs. 7 y 8 · Colab 03",
+      "code_file": "apriori",
+      "code_start": 21,
+      "code_end": 37,
+      "code_where": "Autonomo/codigos/local_03_apriori.py (líneas 21–37 y 114–158) · Colab 03",
+      "guion": [
+        "Como tercer algoritmo aplicamos Apriori para descubrir qué hábitos de estudio aparecen juntos. Como Apriori solo trabaja con valores Sí/No, hicimos una discretización de los 3,000 estudiantes en 12 hábitos binarios usando terciles reales (percentiles 33 y 66) y umbrales claros como abandono >= 25% o abandono = 0%.",
+        "Con Soporte mínimo de 0.10 (al menos 300 alumnos), Confianza mínima de 0.60 y Lift mínimo de 1.15, Apriori encontró 48 itemsets frecuentes y 50 reglas candidatas.",
+        "Luego aplicamos poda de redundancias: eliminamos 32 reglas más largas cuyo subconjunto ya predecía el mismo consecuente con soporte estrictamente mayor, quedándonos con 18 reglas limpias y directas.",
+        "Destacan dos hallazgos: primero, {Alta_Actividad} => {Usa_Resp_Abierta} con Confianza de 83.3%, Lift de 2.40 y Convicción de 3.90 (851 alumnos). Segundo, la alerta temprana {Solicita_Respuesta} => {Alto_Error} con Confianza de 76.3%, Lift de 2.20, Leverage de 0.1421 y Convicción de 2.75 (782 alumnos): pedir la respuesta directa al tutor se asocia sistemáticamente con acumular muchos errores."
+      ],
+      "figuras": [
+        {
+          "file": "apriori_reglas_soporte_confianza.png",
+          "titulo": "Fig. 7 · Soporte vs. Confianza (color = Lift) y Top 8 reglas por Lift",
+          "que_senalar": "Izquierda: las mejores reglas están arriba a la derecha (alto Soporte, alta Confianza y color rojo oscuro por Lift > 2.0). Derecha: todas las barras superan ampliamente la línea roja de independencia (Lift = 1.0)."
+        },
+        {
+          "file": "apriori_grafo_reglas.png",
+          "titulo": "Fig. 8 · Grafo dirigido de las 10 reglas principales",
+          "que_senalar": "Cada círculo verde es un hábito y cada círculo rojo (R1 a R10) es una regla (más grande = más Soporte, más rojo = más Confianza). Señala el núcleo central que conecta Alta Actividad, Alto Error, Usa Resp Abierta y Solicita Respuesta."
+        }
+      ]
+    },
+    {
+      "orden": 5,
+      "stage_index": 5,
+      "integrante": "Vera García Rafael Eduardo",
+      "titulo": "Bloque 5 · Despliegue (Dashboard) y Monitoreo (Fases 5 y 6)",
+      "tiempo": "2 min",
+      "evidencia": "Figs. 9 y 10 · Dashboard Flask (4 módulos) y plan de monitoreo",
+      "code_file": "clust",
+      "code_start": 107,
+      "code_end": 129,
+      "code_where": "Autonomo/Dashboard/app.py y entrenar_artefacto.py (artefacto .joblib)",
+      "guion": [
+        "Para que estos resultados le sirvan realmente a un docente, aplicamos serialización (.joblib) guardando StandardScaler, PCA(4), K-Means(3), métricas de Ward y las 18 reglas Apriori dentro de un Dashboard web en Flask.",
+        "El Dashboard tiene 4 módulos operativos: (1) perfilado individual con 4 sliders simples y carga CSV por lotes con controles QA que proyectan al alumno en el mapa PC1–PC2; (2) Explorador de clústeres con la tabla de centroides frente al promedio del cohorte y filtros por rango de abandono; (3) Visor de reglas Apriori filtrable por categoría, Soporte, Confianza y Lift; y (4) descarga directa en CSV y Excel de los 1,998 alumnos del Clúster 0 ordenados por abandono.",
+        "Como los hábitos cambian cada semestre, definimos un plan de monitoreo: aplicar la prueba de Kolmogorov-Smirnov (p < 0.05) al cierre de cada parcial para detectar deriva de datos, vigilar que el Silhouette no baje de 0.35 y recalcular Apriori cada periodo lectivo."
+      ],
+      "figuras": []
+    },
+    {
+      "orden": 6,
+      "stage_index": 4,
+      "integrante": "Moreira Pérez Elkin Jeacoman (Coordinador)",
+      "titulo": "Bloque 6 · Garantía de Calidad (Q) y Conclusiones (Fases 7 y 8)",
+      "tiempo": "2 - 3 min",
+      "evidencia": "Tabla 7 (Matriz Q) y 4 Conclusiones finales",
+      "code_file": "prep",
+      "code_start": 165,
+      "code_end": 181,
+      "code_where": "Autonomo/codigos/local_00_preparar_datos.py (líneas 165–181 · auditoría QA)",
+      "guion": [
+        "En CRISP-ML(Q), la garantía de calidad no es una etapa al final sino una capa transversal en todas las fases: en datos garantizamos cero nulos, ausencia total de score e imputación documentada de 473 centinelas; en modelado fijamos semilla 42, exigimos StandardScaler, contrastamos K-Means contra Ward y aplicamos poda de redundancias; y en despliegue validamos entradas negativas (error HTTP 400) con latencia menor a 100 milisegundos.",
+        "Para cerrar, resumimos cuatro conclusiones claras: primero, PCA comprimió 18 variables en 4 componentes reteniendo el 76.43% de la varianza.",
+        "Segundo, Ward (Silhouette 0.4691) y K-Means (0.4342) convergen en 3 perfiles, identificando que el 66.6% del alumnado (Clúster 0) tiene la menor práctica y el mayor abandono (26.0%), convirtiéndose en foco prioritario de intervención.",
+        "Tercero, Apriori redujo 50 reglas a 18 asociaciones accionables donde solicitar respuestas directas alerta alto error en el 76.3% de los casos (Lift 2.20). Y cuarto, todo el flujo quedó reproducible en Google Colab y desplegado en el Dashboard Flask. Muchas gracias, quedamos atentos a sus preguntas."
+      ],
+      "figuras": []
+    }
+  ]
+}

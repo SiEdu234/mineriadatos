@@ -23,6 +23,7 @@ def create_app(root: Path = PROJECT_ROOT) -> Flask:
     app.register_blueprint(lab.lab_bp)
 
     @app.get("/")
+    @app.get("/guion")
     def home():
         return render_template("index.html")
 
@@ -35,10 +36,12 @@ def create_app(root: Path = PROJECT_ROOT) -> Flask:
         ]
         hyperparameters = json.loads((BASE_DIR / "content/hyperparameters.json").read_text(encoding="utf-8"))
         resumen = json.loads((BASE_DIR / "content/resumen_exposicion.json").read_text(encoding="utf-8"))
+        guion = json.loads((BASE_DIR / "content/guion_exposicion.json").read_text(encoding="utf-8"))
         return jsonify(
             curriculum=curriculum,
             hyperparameters=hyperparameters,
             resumen=resumen,
+            guion=guion,
             sources=project.source_files(),
             overview=project.overview(),
         )
