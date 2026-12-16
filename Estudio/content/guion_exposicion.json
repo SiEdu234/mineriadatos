@@ -153,13 +153,41 @@
       "tiempo": "3 min",
       "evidencia": "Tablas 3, 4 y 5 · Figs. 4, 5 y 6 · Colab 02",
       "guion": [
-        "Con las 4 componentes de PCA pasamos a agrupar a los 3,000 alumnos usando dos algoritmos distintos para verificar que los grupos son reales: K-Means (particional, con k-means++ y 20 reinicios) y Clustering Jerárquico con enlace de Ward.",
-        "¿Por qué en el código probamos k desde 2 hasta 8 si después fijamos K_OPT = 3? Porque el proceso tiene dos pasos: primero el bucle for k in range(2, 9) explora todas las opciones de 2 a 8 grupos y calcula 4 métricas sin etiquetas (Inercia SSE, Silhouette, Davies-Bouldin y Calinski-Harabasz). Solo DESPUÉS de analizar esa tabla y la gráfica del codo, fijamos K_OPT = 3 para entrenar el modelo definitivo y compararlo con Ward.",
-        "¿Por qué el método del codo baja tan rápido de k = 2 a k = 3? Porque con 2 grupos mezclas a alumnos que resuelven 30 problemas con alumnos que resuelven 400; al pasar a k = 3 por fin separas a los de práctica intensiva y la Inercia (SSE) se desploma de 22,519 a 17,366 (más de 5,150 puntos de golpe). A partir de k = 4 la curva se aplana porque ya solo parte grupos parecidos en pedazos chicos.",
-        "¿Por qué elegimos k = 3 y no k = 2 ni k = 4? Descartamos k = 2 (aunque tiene Silhouette 0.5574) porque solo da una división binaria muy pobre. Y frente a k = 4 (que baja un poco Davies-Bouldin a 0.8237 y tiene Silhouette casi igual 0.4346 vs. 0.4342), elegimos k = 3 porque gana en Calinski-Harabasz (2,062.80 vs. 2,040.48), coincide exacto con el corte principal del dendrograma de Ward (d = 91.2, Silhouette 0.4691) y entrega 3 perfiles docentes muy claros.",
-        "Los 3 perfiles de K-Means son: Clúster 0 (66.6%, 1,998 alumnos) con baja práctica (33.45 problemas finalizados), el mayor abandono (26.0%) y menor acierto (66.0%); Clúster 1 (27.2%, 817 alumnos) con práctica equilibrada (164.54 problemas), 12.5% abandono y el mejor acierto (70.8%); y Clúster 2 (6.2%, 185 alumnos) con práctica intensiva (408.14 problemas), menor abandono (10.3%), pero 57.42 solicitudes directas de respuesta."
+        "Para entender el código de Clustering sin enredarse, basta seguir sus 5 pasos exactos en local_02_clustering.py:",
+        "1) Preparar el terreno (líneas 48–54): leemos los 3,000 alumnos, estandarizamos con StandardScaler y aplicamos PCA(n_components=4) (76.43% de varianza). No agrupamos directo sobre las 18 columnas porque varias dicen casi lo mismo y deformarían las distancias.",
+        "2) Explorar cuántos grupos convienen (líneas 57–73): antes de elegir un número de grupos, ejecutamos un bucle for k in range(2, 9) que prueba K-Means con 2, 3, 4, 5, 6, 7 y 8 grupos (usando k-means++ y 20 reinicios para no depender de la suerte). En cada vuelta medimos 4 notas sin etiqueta: Inercia (SSE) (qué tan apretados quedan los grupos, más baja = mejor), Silhouette (separación entre grupos, más alto = mejor), Davies-Bouldin (qué tanto se rozan dos grupos vecinos, menor a 1 = mejor) y Calinski-Harabasz (separación global, más alto = mejor).",
+        "3) Elegir K_OPT = 3 con evidencia (líneas 76–79): DESPUÉS de mirar esa tabla y la gráfica del codo, fijamos K_OPT = 3 para entrenar el modelo definitivo. ¿Por qué no k = 2? Aunque tiene Silhouette de 0.5574, mete en la misma bolsa a alumnos constantes e intensivos. ¿Por qué cae tan rápido el codo de k = 2 a k = 3? Porque al pasar de 2 a 3 por fin separas a los alumnos de práctica intensiva y la Inercia (SSE) cae más de 5,150 puntos de golpe (de 22,519 a 17,366), y luego la curva se aplana. ¿Por qué k = 3 y no k = 4? Aunque k = 4 baja un poco Davies-Bouldin (0.8237 vs. 0.9776) y tiene Silhouette casi igual (0.4346 vs. 0.4342), k = 3 gana en Calinski-Harabasz (2,062.80 vs. 2,040.48), coincide con el árbol de Ward y da 3 perfiles muy claros.",
+        "4) Pedir una 'segunda opinión' con Ward (líneas 82–105): en dos líneas (linkage y fcluster), el clustering jerárquico con enlace de Ward empieza con los 3,000 alumnos sueltos y los va uniendo de abajo hacia arriba en un dendrograma. Al cortar el árbol en la altura d = 91.2 quedan exactamente 3 ramas (Silhouette = 0.4691 frente a 0.4342 de K-Means), probando que los 3 grupos existen de verdad. Para el Dashboard usamos K-Means porque guarda los 3 centroides y clasifica a un alumno nuevo en milisegundos, mientras Ward tendría que recalcular todo el árbol.",
+        "5) Traducir los números a perfiles humanos (líneas 108–129): pegamos el número de clúster (0, 1 o 2) de vuelta a los 3,000 alumnos y calculamos el promedio por grupo (groupby.mean). Así descubrimos tres perfiles muy distintos: Clúster 0 (66.6%, 1,998 alumnos) con poca práctica y el mayor abandono (26.0%); Clúster 1 (27.2%, 817 alumnos) con práctica equilibrada y la mejor tasa de acierto (70.8%); y Clúster 2 (6.2%, 185 alumnos) con práctica intensiva (408 problemas) y altísima solicitud de respuestas directas (57.4)."
       ],
-      "tablas": [],
+      "tablas": [
+        {
+          "titulo": "Tabla 3 · Lo que probó el bucle for k in range(2, 9) para decidir K_OPT = 3",
+          "nota": "En verde nuestra elección (k = 3). Mira cómo SSE cae 5,153 puntos de k = 2 a k = 3 y cómo Silhouette se desploma al llegar a k = 5.",
+          "headers": ["k", "Inercia (SSE) ↓", "Silhouette ↑", "Davies-Bouldin ↓", "Calinski-Harabasz ↑", "Lectura rápida"],
+          "highlight_rows": [1],
+          "rows": [
+            ["2", "22,519.20", "0.5574", "0.8678", "2,496.53", "Muy grueso: mezcla alumnos constantes con intensivos."],
+            ["3", "17,365.88", "0.4342", "0.9776", "2,062.80", "ELEGIDO: quiebre del codo, mejor CH que k=4 y coincide con Ward."],
+            ["4", "13,561.77", "0.4346", "0.8237", "2,040.48", "Baja CH y fragmenta el grupo pequeño sin ganar Silhouette real."],
+            ["5", "11,673.46", "0.3292", "0.9733", "1,898.44", "Silhouette se desploma (-0.105): los grupos empiezan a mezclarse."],
+            ["6", "10,031.35", "0.3679", "0.9121", "1,864.80", "Sobre-segmentación innecesaria."],
+            ["7", "8,902.21", "0.3617", "0.8743", "1,813.80", "Sobre-segmentación innecesaria."],
+            ["8", "7,960.72", "0.3625", "0.8948", "1,788.53", "Sobre-segmentación innecesaria."]
+          ]
+        },
+        {
+          "titulo": "Tabla 5 · Los 3 perfiles finales de K-Means traducidos a lenguaje docente",
+          "nota": "Sale directo de df_out.groupby('cluster_kmeans').mean() en las líneas 124–129 del código.",
+          "headers": ["Clúster", "Alumnos (%)", "Prob. Fin.", "Resp. Pedidas", "Abandono (%)", "Acierto (%)", "Perfil en 1 frase"],
+          "highlight_rows": [0],
+          "rows": [
+            ["Clúster 0", "1,998 (66.6%)", "33.45", "4.22", "26.0%", "66.0%", "Prioridad alta: poca práctica y mayor abandono."],
+            ["Clúster 1", "817 (27.2%)", "164.54", "17.74", "12.5%", "70.8%", "Equilibrado: ritmo constante y mejor tasa de acierto."],
+            ["Clúster 2", "185 (6.2%)", "408.14", "57.42", "10.3%", "70.2%", "Intensivo: hace muchos problemas pero pide muchas respuestas."]
+          ]
+        }
+      ],
       "figuras": [
         {
           "file": "clustering_codo_silhouette.png",
@@ -179,18 +207,32 @@
       ],
       "code_blocks": [
         {
-          "titulo": "Paso 3A · Bucle exploratorio k = 2..8 (esto justifica elegir k = 3)",
+          "titulo": "Paso 3A · Estandarizar y reducir a 4 componentes PCA antes de agrupar",
+          "where": "local_02_clustering.py (líneas 47–54)",
+          "file": "clust",
+          "start": 47,
+          "end": 54
+        },
+        {
+          "titulo": "Paso 3B · Bucle exploratorio k = 2..8 (calcula SSE, Silhouette, DB y CH)",
           "where": "local_02_clustering.py (líneas 56–73)",
           "file": "clust",
           "start": 56,
           "end": 73
         },
         {
-          "titulo": "Paso 3B · Entrenar K-Means definitivo (K_OPT = 3) y contrastar con Ward",
-          "where": "local_02_clustering.py (líneas 76–105)",
+          "titulo": "Paso 3C · Fijar K_OPT = 3, entrenar K-Means y validar con Ward",
+          "where": "local_02_clustering.py (líneas 75–105)",
           "file": "clust",
-          "start": 76,
+          "start": 75,
           "end": 105
+        },
+        {
+          "titulo": "Paso 3D · Traducir los 3 clústeres a promedios reales (Tabla 5)",
+          "where": "local_02_clustering.py (líneas 108–129)",
+          "file": "clust",
+          "start": 108,
+          "end": 129
         }
       ]
     },
