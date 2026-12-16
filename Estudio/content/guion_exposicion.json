@@ -264,17 +264,65 @@
       "integrante": "Solorzano Pinargote Alfredo Omar",
       "titulo": "Bloque 4 · Reglas de Asociación con Apriori (Fase 3 + 4.3)",
       "tiempo": "3 min",
-      "evidencia": "Tabla 6 · Figs. 7 y 8 · Colab 03",
+      "evidencia": "Colab 03 (2 celdas + 2 gráficas) · Tabla 6 · Figs. 7 y 8",
       "guion": [
-        "Como tercer algoritmo usamos Apriori para descubrir qué hábitos ocurren juntos en un mismo estudiante. Cada regla tiene dos partes: el Antecedente (LHS), que es el 'Si pasa esto...', y el Consecuente (RHS), que es el '...entonces también suele pasar esto'.",
-        "Como Apriori solo entiende Sí o No (verdadero/falso), hicimos una discretización de los 3,000 alumnos en 12 hábitos binarios usando terciles reales del dataset (percentiles 33 y 66) y umbrales directos como Alto_Abandono (>= 25%) o Completa_Tareas (0% abandono).",
-        "Con Soporte >= 0.10 (al menos 300 alumnos), Confianza >= 0.60 y Lift >= 1.15, Apriori halló 48 itemsets frecuentes y 50 reglas candidatas. Luego aplicamos poda de redundancias: si una regla larga con 2 condiciones no supera el soporte de una regla más simple con 1 condición que predice lo mismo, se borra. Así eliminamos 32 reglas repetitivas y quedaron 18 reglas limpias.",
-        "¿Cómo se leen las relaciones principales? En la tabla de abajo destacan dos hallazgos claros: primero, si el alumno tiene Alta_Actividad (Antecedente), en el 83.3% de los casos (Confianza) también Usa_Resp_Abierta (Consecuente), con Lift = 2.40 (más del doble de lo esperado por azar). Segundo, nuestra alerta temprana: si el alumno Solicita_Respuesta directamente al tutor, en el 76.3% de los casos también presenta Alto_Error (782 alumnos, Lift = 2.20, Convicción = 2.75 frente a 2.65 en sentido inverso, lo que confirma que pedir la solución directa predice mejor el error que al revés)."
+        "En Colab 03 usamos Apriori para descubrir qué hábitos ocurren juntos en un mismo estudiante. Cada regla se lee como una frase de 'Si pasa X (Antecedente (LHS)) → entonces también suele pasar Y (Consecuente (RHS))'. Todo el cuaderno se resume en 3 bloques cortos de código que ves exactamente como aparecen en Google Colab."
+      ],
+      "colab_pasos": [
+        {
+          "celda": "Colab 03 · Celda 1 — Convertir números en 12 hábitos Sí/No (discretización)",
+          "codigo": [
+            "trans = pd.DataFrame({",
+            "    \"Alta_Actividad\": df[\"action_problem_started\"] >= df[\"action_problem_started\"].quantile(0.66),",
+            "    \"Solicita_Respuesta\": df[\"action_answer_requested\"] >= df[\"action_answer_requested\"].quantile(0.66),",
+            "    \"Alto_Error\": df[\"action_wrong_response\"] >= df[\"action_wrong_response\"].quantile(0.66),",
+            "    \"Alto_Acierto\": df[\"tasa_acierto\"] >= df[\"tasa_acierto\"].quantile(0.66),",
+            "    \"Alto_Abandono\": df[\"notfinish_percent\"] >= 0.25,",
+            "    \"Completa_Tareas\": df[\"notfinish_percent\"] == 0.0,",
+            "    \"Usa_Resp_Abierta\": df[\"action_open_response\"] >= df[\"action_open_response\"].quantile(0.66),",
+            "}, index=df.index).astype(bool)"
+          ],
+          "decir": [
+            "Apriori no entiende números sueltos como '160 problemas', solo entiende Verdadero o Falso (como una cesta de supermercado: ¿este alumno tiene este hábito? Sí o No).",
+            "Por eso hacemos discretización de los 3,000 alumnos en 12 hábitos binarios usando terciles reales del dataset (percentil 33 = Bajo, percentil 66 = Alto) y reglas claras como abandono >= 25% o abandono = 0%."
+          ]
+        },
+        {
+          "celda": "Colab 03 · Celda 2 (parte A) — Encontrar 48 combinaciones y 50 reglas candidatas",
+          "codigo": [
+            "freq_itemsets = apriori_exacto(trans, min_support=0.10, max_len=3)",
+            "...",
+            "conf = sup_xy / sup_x",
+            "lift = conf / sup_y",
+            "if conf >= 0.60 and lift >= 1.15:"
+          ],
+          "decir": [
+            "Primero busca combinaciones que se repitan en al menos el 10% de los alumnos (Soporte >= 0.10 = mínimo 300 estudiantes) y encuentra 48 itemsets frecuentes.",
+            "Luego arma reglas 'Antecedente => Consecuente' quedándose solo con las que aciertan al menos 60% de las veces (Confianza >= 0.60) y superan el azar (Lift >= 1.15). Así salen 50 reglas candidatas."
+          ]
+        },
+        {
+          "celda": "Colab 03 · Celda 2 (parte B) — Poda de redundancias (de 50 a 18 reglas limpias)",
+          "codigo": [
+            "keep = [",
+            "    i for i, r in enumerate(reglas)",
+            "    if not any(",
+            "        r[\"rhs_set\"] == r2[\"rhs_set\"] and r2[\"lhs_set\"] < r[\"lhs_set\"] and r2[\"Soporte\"] > r[\"Soporte\"]",
+            "        for j, r2 in enumerate(reglas) if i != j",
+            "    )",
+            "]",
+            "df_pod = pd.DataFrame(reglas).iloc[keep].sort_values(by=[\"Lift\", \"Confianza\", \"Soporte\"], ascending=False)"
+          ],
+          "decir": [
+            "Aquí hacemos poda de redundancias: si una regla larga con 2 condiciones cubre menos alumnos que una regla más simple con 1 sola condición que ya predice lo mismo, la regla larga sobra y se borra.",
+            "Así eliminamos 32 reglas repetitivas y nos quedamos con 18 reglas claras ordenadas por Lift, destacando Alta_Actividad => Usa_Resp_Abierta (83.3%, Lift 2.40) y la alerta Solicita_Respuesta => Alto_Error (76.3%, Lift 2.20, Convicción 2.75)."
+          ]
+        }
       ],
       "tablas": [
         {
-          "titulo": "Resumen de las relaciones clave de Apriori (Antecedente => Consecuente)",
-          "nota": "Todas superan ampliamente Lift = 1.0 (azar). Se muestran las reglas más interpretables de las 18 finales.",
+          "titulo": "Tabla 6 · Las 4 relaciones principales traducidas al español (Antecedente => Consecuente)",
+          "nota": "Todas superan ampliamente Lift = 1.0 (azar). En verde las dos reglas estrella que debes mencionar en la exposición.",
           "headers": ["Antecedente (Si pasa...)", "Consecuente (...entonces pasa)", "Soporte (alumnos)", "Confianza", "Lift", "Lectura en español"],
           "highlight_rows": [0, 2],
           "rows": [
@@ -288,31 +336,16 @@
       "figuras": [
         {
           "file": "apriori_reglas_soporte_confianza.png",
-          "titulo": "Fig. 7 · Soporte vs. Confianza (izquierda) y Top 8 reglas por Lift (derecha)",
-          "que_senalar": "Izquierda: cada burbuja es una de las 18 reglas (eje X = Soporte/cuántos alumnos; eje Y = Confianza/% de acierto de la regla; color rojo oscuro = Lift más alto). Las mejores reglas están arriba a la derecha. Derecha: barras horizontales con las 8 reglas de mayor Lift; todas pasan sobradamente la línea roja de independencia (Lift = 1.0)."
+          "titulo": "Fig. 7 · Sale de la Celda 3 (Burbujas por color de Lift + Top 8 reglas)",
+          "que_senalar": "Izquierda: cada bolita es una de las 18 reglas (eje X = Soporte/cuántos alumnos; eje Y = Confianza/% de acierto; tamaño = cantidad de alumnos; color = Lift). Abajo a la izquierda en AMARILLO están las reglas más suaves (Conf. ~64%, Lift ~1.86); en el centro en NARANJA está Usa_Resp_Abierta ⇔ Alto_Error (Lift 2.08); en ROJO VIVO están Solicita_Respuesta ⇔ Alto_Error y Alta_Actividad ⇔ Alto_Error (Lift 2.20–2.22); y arriba a la derecha en ROJO VINO OSCURO están las 2 más fuertes: Alta_Actividad ⇔ Usa_Resp_Abierta (851 alumnos, Conf. 83.3%, Lift 2.40). Derecha: la línea roja en Lift = 1.0 es el azar; las 8 barras azules superan el doble del azar (2.08 a 2.40)."
         },
         {
           "file": "apriori_grafo_reglas.png",
-          "titulo": "Fig. 8 · Grafo dirigido de las 10 reglas principales (cómo seguir las flechas)",
-          "que_senalar": "Cada círculo verde es un hábito y cada círculo rojo (R1 a R10) es una regla (más grande = más alumnos; más rojo = mayor Confianza). Para leerlo sigue las flechas: sale una flecha gris del Antecedente, entra a la bolita roja de la regla (ej. R5) y sale una flecha azul hacia el Consecuente. En el centro se ve el núcleo que une Alta Actividad, Alto Error, Usa Resp Abierta y Solicita Respuesta."
+          "titulo": "Fig. 8 · Sale de la Celda 4 (Grafo dirigido — cómo leer bolitas y flechas)",
+          "que_senalar": "Es súper fácil de leer en 3 pasos: (1) los 5 círculos VERDES son los hábitos (Alta Actividad, Usa Resp Abierta, Solicita Respuesta, Reanuda Tareas y Alto Error); (2) los 10 círculos ROJOS/NARANJAS (R1 a R10) son las reglas —más grande = más alumnos (Soporte), rojo más oscuro como R1 y R2 = mayor Confianza (83%), naranja claro como R9 y R10 = Confianza ~64%—; (3) para leer cualquier regla sigue el camino: flecha GRIS (sale del Antecedente) → bolita roja (regla) → flecha AZUL (llega al Consecuente). Ejemplo clave: sigue R5 abajo al centro —flecha gris sale de Solicita Respuesta, pasa por R5 y la flecha azul apunta directo a Alto Error (76.3% de confianza, 782 alumnos)."
         }
       ],
-      "code_blocks": [
-        {
-          "titulo": "Paso 4A · Discretizar en 12 hábitos binarios (terciles P33/P66 y umbrales)",
-          "where": "local_03_apriori.py (líneas 21–36)",
-          "file": "apriori",
-          "start": 21,
-          "end": 36
-        },
-        {
-          "titulo": "Paso 4B · Poda de reglas redundantes (50 candidatas → 18 reglas finales)",
-          "where": "local_03_apriori.py (líneas 114–157)",
-          "file": "apriori",
-          "start": 114,
-          "end": 157
-        }
-      ]
+      "code_blocks": []
     },
     {
       "orden": 5,
