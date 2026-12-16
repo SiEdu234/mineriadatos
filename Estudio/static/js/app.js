@@ -277,17 +277,71 @@ function renderGuion() {
 
   const sectionsHTML = g.secciones
     .map((sec) => {
-      const src = context.sources[sec.code_file];
+      const tablesHTML = (sec.tablas || [])
+        .map((t) => {
+          const hi = new Set(t.highlight_rows || []);
+          return `
+          <div class="guion-table-wrap">
+            <h3>${esc(t.titulo)}</h3>
+            <div class="table-scroll">
+              <table>
+                <thead><tr>${t.headers.map((h) => `<th>${esc(h)}</th>`).join("")}</tr></thead>
+                <tbody>
+                  ${t.rows
+                    .map(
+                      (row, rIdx) => `
+                    <tr class="${hi.has(rIdx) ? "row-highlight" : ""}">
+                      ${row.map((cell) => `<td>${esc(cell)}</td>`).join("")}
+                    </tr>
+                  `
+                    )
+                    .join("")}
+                </tbody>
+              </table>
+            </div>
+            ${t.nota ? `<p class="small muted" style="margin-top:6px;">${annotateTerms(t.nota, terms)}</p>` : ""}
+          </div>
+        `;
+        })
+        .join("");
+
       const figsHTML = (sec.figuras || [])
         .map(
           (f) => `
         <figure class="guion-fig">
           <img src="/figures/${encodeURIComponent(f.file)}" alt="${esc(f.titulo)}" loading="lazy" data-zoom-src="/figures/${encodeURIComponent(f.file)}">
           <figcaption>${esc(f.titulo)}</figcaption>
-          <p class="guion-fig-tip"><strong>Qué señalar en esta gráfica:</strong> ${annotateTerms(f.que_senalar, terms)}</p>
+          <p class="guion-fig-tip"><strong>Cómo explicar esta gráfica:</strong> ${annotateTerms(f.que_senalar, terms)}</p>
         </figure>
       `
         )
+        .join("");
+
+      const blocks = sec.code_blocks && sec.code_blocks.length
+        ? sec.code_blocks
+        : sec.code_file
+          ? [{ titulo: "Lugar en el código", where: sec.code_where, file: sec.code_file, start: sec.code_start, end: sec.code_end }]
+          : [];
+
+      const codeBlocksHTML = blocks
+        .map((cb) => {
+          const src = context.sources[cb.file];
+          return `
+          <details class="guion-code-details">
+            <summary>
+              <span>${esc(cb.titulo)} · <code>${esc(cb.where)}</code></span>
+              <span class="small muted">Clic para ver código</span>
+            </summary>
+            <div class="code-panel" style="margin-top:10px;">
+              <div class="code-header">
+                <span>${esc(cb.where)}</span>
+                <button type="button" data-goto-stage="${sec.stage_index}">Abrir bloque completo</button>
+              </div>
+              ${pythonCode(src ? src.lines : [], cb.start, cb.end)}
+            </div>
+          </details>
+        `;
+        })
         .join("");
 
       return `
@@ -306,21 +360,9 @@ function renderGuion() {
           ${sec.guion.map((p) => `<p>${annotateTerms(p, terms)}</p>`).join("")}
         </div>
 
+        ${tablesHTML}
         ${figsHTML ? `<div class="guion-figs">${figsHTML}</div>` : ""}
-
-        <details class="guion-code-details">
-          <summary>
-            <span>Lugar en el código: <code>${esc(sec.code_where)}</code></span>
-            <span class="small muted">Clic para ver las líneas exactas</span>
-          </summary>
-          <div class="code-panel" style="margin-top:10px;">
-            <div class="code-header">
-              <span>${esc(sec.code_where)}</span>
-              <button type="button" data-goto-stage="${sec.stage_index}">Abrir bloque completo</button>
-            </div>
-            ${pythonCode(src ? src.lines : [], sec.code_start, sec.code_end)}
-          </div>
-        </details>
+        ${codeBlocksHTML ? `<div class="guion-code-stack">${codeBlocksHTML}</div>` : ""}
       </article>
     `;
     })

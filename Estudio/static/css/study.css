@@ -147,6 +147,11 @@ figure>p { font-size: .88rem; color: var(--muted); margin-top: 6px; }
   border-radius: 4px; font-size: .86rem; color: var(--ink); line-height: 1.55;
 }
 
+.guion-code-stack { display: grid; gap: 10px; }
+.guion-table-wrap { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; }
+.guion-table-wrap h3 { font-size: .92rem; color: var(--ink); margin-bottom: 10px; }
+.guion-table-wrap tr.row-highlight td { background: #e8f6f2; font-weight: 600; color: #0a4941; }
+
 .guion-code-details {
   border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; background: #f6f9fa;
 }

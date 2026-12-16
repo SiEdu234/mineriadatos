@@ -131,7 +131,7 @@
   ],
   "glosario": [
     { "termino": "Prueba de unidad", "significado": "Un examen o tarea completa de un tema en ASSISTments (con varias preguntas adentro). Agrupamos primero por prueba de unidad (4,666) para que un examen largo no pese más que uno corto." },
-    { "termino": "3 variables derivadas", "significado": "tasa_acierto (precisión sin usar score), tasa_ayuda (dependencia del tutor) y tasa_finalizacion_tareas (cumplimiento). Sirven para interpretar clústeres y armar Apriori, no entran a PCA ni K-Means." },
+    { "termino": "3 variables derivadas", "significado": "tasa_acierto (precisión sin usar score), tasa_ayuda (dependencia del tutor) y tasa_finalizacion_tareas (cumplimiento). NO entran a entrenar PCA ni K-Means (que solo usan las 18 variables base); se calculan después para describir los 3 clústeres en lenguaje humano y para crear Alto_Acierto/Bajo_Acierto en Apriori." },
     { "termino": "Valor centinela (-1)", "significado": "Código usado por el sistema en 473 filas de max_attempts para indicar dato ausente. Se reemplazó por la mediana válida (3.0)." },
     { "termino": "Autovalor (λ) y Kaiser", "significado": "El autovalor mide a cuántas variables originales equivale un componente PCA. Kaiser dice: quédate solo con los que valen >= 1.0 (PC1 a PC4 = 76.43%)." },
     { "termino": "Carga factorial (loading)", "significado": "Peso entre -1 y +1 que indica cuánto aporta cada variable original a un componente (por eso sabemos que PC1 es volumen de práctica y PC2 es uso de explicaciones)." },
