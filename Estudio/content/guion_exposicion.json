@@ -247,13 +247,13 @@
         },
         {
           "file": "clustering_dendrograma.png",
-          "titulo": "Fig. 5 · Sale de la Celda 3 (Dendrograma de Ward)",
-          "que_senalar": "Se lee de abajo hacia arriba: el árbol une alumnos parecidos. La línea roja en d = 91.2 corta las 3 ramas grandes de colores → confirma k = 3."
+          "titulo": "Fig. 5 · Sale de la Celda 3 (Dendrograma de Ward — cómo leerlo fácil)",
+          "que_senalar": "Piensa en un árbol genealógico al revés, leído de abajo hacia arriba. Abajo (eje X) están los 3,000 alumnos resumidos en 30 paquetes para que sea legible (el número entre paréntesis, como (587), es cuántos alumnos hay dentro; el cálculo sí usó los 3,000 completos). El eje Y ('Distancia euclídea Ward') mide qué tan distintos son dos grupos cuando se unen: puentes bajitos = alumnos muy parecidos; líneas verticales largas = grupos muy distintos. Ahora imagina pasar unas tijeras por la línea roja horizontal en d = 91.2: cortas exactamente 3 líneas verticales —bloque naranja (2,295 alumnos), bloque verde (160) y bloque rojo (545)— confirmando k = 3 con un método distinto a K-Means."
         },
         {
           "file": "clustering_perfiles_kmeans.png",
-          "titulo": "Fig. 6 · Sale de la Celda 4 (Mapa de los 3 grupos + barras comparativas)",
-          "que_senalar": "Izquierda: los 3 grupos van ordenados de izquierda (C0 azul = poca práctica) a derecha (C2 verde = intensivo) con cada centroide marcado con X negra. Derecha: C2 lidera en práctica y respuestas pedidas; C0 solo lidera en abandono ('Sin Fin. %')."
+          "titulo": "Fig. 6 · Sale de la Celda 4 (Mapa PC1–PC2 y barras por color: azul, naranja y verde)",
+          "que_senalar": "Cada color es un perfil distinto y las 3 'X' negras son los centroides (el alumno promedio de cada grupo). AZUL oscuro (Clúster 0, 1,998 alumnos): está a la izquierda (poca práctica en PC1); en las barras de la derecha es el más bajo en problemas y respuestas, pero llega al máximo (1.0) en 'Sin Fin. %' (mayor abandono: 26.0%). NARANJA (Clúster 1, 817 alumnos): está en el centro (práctica equilibrada en PC1, y varios puntos suben en PC2 porque usan explicaciones/pistas); en las barras se mantiene en un punto medio sano con la mitad de abandono que el azul (12.5%) y la mejor tasa de acierto (70.8%). VERDE (Clúster 2, 185 alumnos): está a la derecha (práctica intensiva); llega al máximo (1.0) en los 5 indicadores de práctica y ayudas pedidas, y tiene el menor abandono (10.3%)."
         }
       ],
       "code_blocks": []
